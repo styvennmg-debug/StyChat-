@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0A2463">
+<title>StyChat — Communiquer. Organiser. Construire. Réussir.</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231E6BFF'/%3E%3Cpath d='M8 10h16v10H15l-5 4v-4H8z' fill='%23fff'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.min.js" defer></script>
+<style>
+:root{
+ --blue:#1E6BFF;--blue-2:#4C8DFF;--deep:#0A2463;--sky:#38BDF8;--black:#0F0F0F;--white:#fff;
+ --bg:#F2F5FB;--card:#fff;--card-2:#F6F8FD;--text:#0F1525;--muted:#66708A;--line:#E3E8F4;
+ --ok:#0EA5A0;--warn:#D98A04;--bad:#E5484D;--soft:rgba(30,107,255,.10);
+ --sh-1:0 1px 2px rgba(10,36,99,.05),0 4px 14px rgba(10,36,99,.06);
+ --sh-2:0 2px 4px rgba(10,36,99,.06),0 14px 34px rgba(10,36,99,.13);
+ --sh-blue:0 8px 22px rgba(30,107,255,.35);
+ --r:20px;--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1);
+}
+[data-theme=dark]{
+ --bg:#0B0E17;--card:#141A29;--card-2:#1A2134;--text:#EEF2FF;--muted:#98A3C0;--line:#262F47;--soft:rgba(76,141,255,.17);
+ --sh-1:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.28);--sh-2:0 4px 8px rgba(0,0,0,.35),0 18px 42px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;font-size:14.5px;line-height:1.5;transition:background .3s,color .3s}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--blue);text-decoration:none}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--blue-2);outline-offset:2px}
+
+/* Boutons */
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:11px 18px;font-weight:700;cursor:pointer;background:var(--blue);color:#fff;box-shadow:var(--sh-blue);transition:transform .2s var(--spring),box-shadow .25s,filter .2s}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.07)}
+.btn:active{transform:scale(.96)}
+.btn:disabled{opacity:.6;pointer-events:none}
+.btn.ghost{background:var(--card);color:var(--text);box-shadow:var(--sh-1);border:1px solid var(--line)}
+.btn.danger{background:var(--bad);box-shadow:0 8px 20px rgba(229,72,77,.3)}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:11px}
+.btn.busy::after{content:"";width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+.ib{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;box-shadow:var(--sh-1);transition:.2s var(--spring);position:relative}
+.ib:hover{transform:translateY(-2px);color:var(--blue);border-color:var(--blue)}
+.ripple{position:absolute;border-radius:50%;background:currentColor;opacity:.3;transform:scale(0);animation:ripple .6s ease-out forwards;pointer-events:none}
+
+/* Champs */
+label.f{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 12px}
+.in,label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:5px;padding:11px 14px;border-radius:13px;border:1.5px solid var(--line);background:var(--card-2);color:var(--text);outline:0;transition:border .2s,box-shadow .2s,background .2s;font-weight:500;font-size:15px}
+.in{margin:0}
+.in:focus,label.f input:focus,label.f select:focus,label.f textarea:focus{border-color:var(--blue);box-shadow:0 0 0 4px var(--soft);background:var(--card)}
+textarea{resize:vertical;min-height:88px}
+label.chk{display:flex;gap:9px;align-items:center;font-weight:600;margin-bottom:8px}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--blue);flex:none}
+
+/* Authentification */
+#auth{min-height:100dvh;display:grid;place-items:center;padding:22px;position:relative;overflow:hidden;background:var(--deep)}
+.blob{position:absolute;border-radius:50%;filter:blur(55px);opacity:.55;animation:float 12s ease-in-out infinite alternate}
+.blob.a{width:340px;height:340px;background:#1E6BFF;top:-90px;left:-80px}
+.blob.b{width:300px;height:300px;background:#38BDF8;bottom:-90px;right:-60px;animation-delay:-4s}
+.blob.c{width:200px;height:200px;background:#5B5BF6;top:45%;left:60%;animation-delay:-8s}
+.auth-card{position:relative;width:100%;max-width:410px;background:var(--card);border-radius:28px;padding:30px 24px;box-shadow:0 30px 70px rgba(0,0,0,.4);animation:pop .6s var(--spring) both}
+.logo{width:60px;height:60px;border-radius:19px;background:var(--blue);display:grid;place-items:center;color:#fff;box-shadow:var(--sh-blue);animation:bob 3.5s ease-in-out infinite;margin:0 auto 12px}
+.logo svg.i{width:30px;height:30px}
+.auth-card h1{text-align:center;font-size:29px;font-weight:800;letter-spacing:-1px}
+.auth-card .slogan{text-align:center;color:var(--muted);font-size:12.5px;margin-bottom:20px}
+.tabs{display:flex;background:var(--card-2);padding:5px;border-radius:15px;margin-bottom:16px;border:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:9px;border-radius:11px;cursor:pointer;font-weight:700;color:var(--muted);transition:.3s var(--ease)}
+.tabs button.on{background:var(--card);color:var(--blue);box-shadow:var(--sh-1)}
+.wide{width:100%}
+.note-box{padding:12px 14px;border-radius:14px;background:var(--soft);border-left:4px solid var(--blue);font-size:13px;margin-bottom:14px}
+
+/* Structure */
+#app{display:flex;min-height:100dvh}
+aside{width:250px;flex:none;position:sticky;top:0;height:100dvh;background:var(--deep);color:#C9D6FF;padding:20px 14px;display:flex;flex-direction:column;gap:3px;overflow-y:auto;box-shadow:6px 0 30px rgba(10,36,99,.16);z-index:5}
+.brand{display:flex;align-items:center;gap:11px;color:#fff;font-weight:800;font-size:20px;padding:0 8px 18px}
+.brand .logo{width:40px;height:40px;border-radius:13px;margin:0;animation:none}
+.brand .logo svg.i{width:21px;height:21px}
+.nav{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:14px;color:inherit;font-weight:600;transition:.25s var(--ease);position:relative;border:0;background:none;cursor:pointer;text-align:left}
+.nav:hover{background:rgba(255,255,255,.09);color:#fff;transform:translateX(4px)}
+.nav.on{background:var(--blue);color:#fff;box-shadow:var(--sh-blue)}
+.badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--bad);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;animation:pulse 2s infinite}
+.ib .badge{position:absolute;top:-6px;right:-6px}
+main{flex:1;min-width:0;padding:20px 26px 40px;max-width:1280px;margin:0 auto}
+header{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+header h2{font-size:24px;font-weight:800;letter-spacing:-.6px;flex:1;min-width:0}
+.avatar{width:36px;height:36px;border-radius:13px;display:inline-grid;place-items:center;background:var(--blue);color:#fff;font-weight:800;font-size:13px;flex:none;box-shadow:0 4px 12px rgba(30,107,255,.3)}
+.avatar.u1{background:var(--deep)}
+#bottom{display:none}
+#offline{position:fixed;top:0;left:0;right:0;background:var(--warn);color:#fff;text-align:center;padding:5px;font-weight:700;z-index:99;font-size:13px}
+
+/* Cartes et blocs */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--sh-1);transition:transform .3s var(--ease),box-shadow .3s,border-color .3s;min-width:0}
+.card.hov:hover{transform:translateY(-5px);box-shadow:var(--sh-2);border-color:rgba(30,107,255,.45)}
+.card h3{font-size:15.5px;font-weight:800;margin-bottom:8px;overflow-wrap:anywhere}
+.grid{display:grid;gap:15px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-bottom:15px}
+.grid.two{grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))}
+.kpis{display:grid;gap:13px;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));margin-bottom:15px}
+.kpi{position:relative;overflow:hidden}
+.kpi .ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:var(--soft);color:var(--blue);margin-bottom:10px;transition:.35s var(--spring)}
+.kpi:hover .ic{transform:rotate(-9deg) scale(1.12);background:var(--blue);color:#fff}
+.kpi b{display:block;font-size:22px;font-weight:800;letter-spacing:-.5px;overflow-wrap:anywhere}
+.kpi span{color:var(--muted);font-size:12.5px;font-weight:600}
+.kpi::after{content:"";position:absolute;width:90px;height:90px;border-radius:50%;background:var(--soft);right:-34px;top:-34px;transition:transform .5s var(--ease)}
+.kpi:hover::after{transform:scale(1.7)}
+.kpi.hero{grid-column:span 2;background:var(--deep);color:#fff;border:0;box-shadow:0 16px 36px rgba(10,36,99,.34)}
+.kpi.hero span{color:#AFC3FF}.kpi.hero .ic{background:rgba(255,255,255,.14);color:#fff}
+.kpi.hero::after{background:rgba(56,189,248,.28);width:170px;height:170px;animation:float 7s ease-in-out infinite alternate}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.sp{flex:1;min-width:0}
+.muted{color:var(--muted);font-size:12.8px}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.item{display:flex;gap:12px;align-items:center;padding:12px;border-radius:15px;background:var(--card-2);border:1px solid var(--line);margin-bottom:9px;transition:.25s var(--ease);overflow-wrap:anywhere}
+.item:hover{transform:translateX(4px);box-shadow:var(--sh-1);border-color:rgba(30,107,255,.4)}
+.done-t{text-decoration:line-through;opacity:.6}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11.5px;font-weight:800;background:var(--soft);color:var(--blue);white-space:nowrap}
+.chip.ok{background:rgba(14,165,160,.14);color:var(--ok)}.chip.warn{background:rgba(217,138,4,.15);color:var(--warn)}.chip.bad{background:rgba(229,72,77,.13);color:var(--bad)}.chip.grey{background:var(--line);color:var(--muted)}
+.bar{height:9px;border-radius:9px;background:var(--line);overflow:hidden;margin:9px 0}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--blue);position:relative;overflow:hidden;transition:width .8s var(--ease);animation:grow 1s var(--ease)}
+.bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:shine 2.4s infinite}
+.tools{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:15px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-1)}
+.tools .in{flex:1 1 140px;width:auto;min-width:0}
+.empty{grid-column:1/-1;text-align:center;padding:36px 18px;border:2px dashed var(--line);border-radius:var(--r);color:var(--muted)}
+.empty svg.i{width:46px;height:46px;color:var(--blue);animation:bob 3s ease-in-out infinite;margin-bottom:8px}
+.sec{font-size:13px;font-weight:800;margin:18px 0 10px;color:var(--muted)}
+.chart{position:relative;height:250px}
+.skel{height:110px;border-radius:var(--r);background:linear-gradient(90deg,var(--card) 25%,var(--card-2) 50%,var(--card) 75%);background-size:200% 100%;animation:skel 1.2s infinite;margin-bottom:14px}
+
+/* Calendrier */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal b{text-align:center;font-size:11px;color:var(--muted)}
+.day{aspect-ratio:1;border:1px solid var(--line);border-radius:12px;background:var(--card-2);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:700;transition:.2s var(--spring)}
+.day:hover{transform:scale(1.08);box-shadow:var(--sh-2);border-color:var(--blue);z-index:1}
+.day.today{border:2px solid var(--blue);color:var(--blue)}
+.day.sel{background:var(--blue);color:#fff;box-shadow:var(--sh-blue)}
+.dots{display:flex;gap:3px;height:6px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--sky)}
+
+/* Messagerie */
+.chat-wrap{display:grid;grid-template-columns:280px 1fr;gap:15px;height:calc(100dvh - 130px)}
+.conv-list{overflow-y:auto}
+.conv{cursor:pointer;width:100%;text-align:left}
+.conv.on{border-color:var(--blue);background:var(--soft)}
+.chat{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.chat-h{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:9px;align-items:center;box-shadow:var(--sh-1);z-index:1}
+#msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--card-2)}
+.msg{max-width:80%;align-self:flex-start;background:var(--card);border:1px solid var(--line);border-radius:18px 18px 18px 5px;padding:9px 13px;box-shadow:var(--sh-1);animation:msgIn .35s var(--spring) both;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--blue);color:#fff;border:0;border-radius:18px 18px 5px 18px;box-shadow:0 6px 16px rgba(30,107,255,.3)}
+.msg small{display:block;font-size:10.5px;opacity:.72;text-align:right;margin-top:3px}
+.msg.old{animation:none}
+.composer{display:flex;gap:9px;padding:11px;border-top:1px solid var(--line)}
+.composer textarea{min-height:44px;height:44px;resize:none}
+
+/* Modales, toasts, menu */
+.veil{position:fixed;inset:0;background:rgba(5,12,35,.55);backdrop-filter:blur(7px);display:grid;place-items:center;padding:14px;z-index:50;animation:fade .25s both}
+.modal{width:100%;max-width:520px;max-height:90dvh;overflow-y:auto;background:var(--card);border-radius:26px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:pop .45s var(--spring) both;border:1px solid var(--line)}
+.modal h3{font-size:19px;font-weight:800;margin-bottom:15px}
+.err{color:var(--bad);font-weight:700;font-size:13px;margin-bottom:10px}
+#toasts{position:fixed;right:14px;bottom:90px;z-index:90;display:flex;flex-direction:column;gap:9px;max-width:min(340px,90vw)}
+.toast{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:15px;padding:13px 16px;box-shadow:var(--sh-2);font-weight:600;animation:slide .45s var(--spring) both}
+.toast.ok{border-left-color:var(--ok)}.toast.bad{border-left-color:var(--bad)}
+.toast::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--blue);opacity:.35;animation:drain 4.2s linear forwards}
+
+/* Animations */
+.enter>*{animation:up .55s var(--ease) both}
+.enter .grid>*,.enter .kpis>*{animation:up .55s var(--ease) both}
+.enter .grid>:nth-child(2),.enter .kpis>:nth-child(2){animation-delay:.06s}
+.enter .grid>:nth-child(3),.enter .kpis>:nth-child(3){animation-delay:.12s}
+.enter .grid>:nth-child(4),.enter .kpis>:nth-child(4){animation-delay:.18s}
+.enter .grid>:nth-child(n+5),.enter .kpis>:nth-child(n+5){animation-delay:.24s}
+@keyframes up{from{opacity:0;transform:translateY(22px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:scale(.85) translateY(30px)}}
+@keyframes slide{from{opacity:0;transform:translateX(110%)}}
+@keyframes msgIn{from{opacity:0;transform:translateY(14px) scale(.92)}}
+@keyframes float{to{transform:translate(45px,35px) scale(1.18)}}
+@keyframes bob{50%{transform:translateY(-7px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes ripple{to{transform:scale(3);opacity:0}}
+@keyframes grow{from{width:0}}
+@keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(229,72,77,0)}0%{box-shadow:0 0 0 0 rgba(229,72,77,.55)}}
+@keyframes skel{to{background-position:-200% 0}}
+@keyframes drain{to{width:0}}
+
+/* Mobile */
+@media(max-width:860px){
+ aside{display:none}
+ main{padding:14px 13px calc(96px + env(safe-area-inset-bottom))}
+ header h2{font-size:20px}
+ #bottom{display:flex;position:fixed;left:10px;right:10px;bottom:calc(9px + env(safe-area-inset-bottom));background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh-2);padding:6px;z-index:20}
+ #bottom .nav{flex:1;flex-direction:column;gap:2px;font-size:10.5px;padding:7px 2px;color:var(--muted);text-align:center}
+ #bottom .nav:hover{transform:none;background:none;color:var(--blue)}
+ #bottom .nav.on{background:var(--blue);color:#fff;transform:translateY(-6px)}
+ #bottom .badge{position:absolute;top:0;right:12%;margin:0}
+ .kpis{grid-template-columns:repeat(2,1fr)}
+ .grid{grid-template-columns:1fr}
+ .chat-wrap{grid-template-columns:1fr;height:calc(100dvh - 165px)}
+ .chat-wrap .conv-list{display:none}
+ .chat-wrap.list .conv-list{display:block}
+ .chat-wrap.list .chat{display:none}
+ .veil{place-items:end center;padding:0}
+ .modal{border-radius:26px 26px 0 0;max-height:92dvh}
+}
+@media(min-width:861px){.mob{display:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="offline" hidden>Hors ligne — les enregistrements sont désactivés</div>
+<div id="auth">
+ <span class="blob a"></span><span class="blob b"></span><span class="blob c"></span>
+ <div class="auth-card">
+  <div class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg></div>
+  <h1>StyChat</h1>
+  <p class="slogan">Communiquer. Organiser. Construire. Réussir.</p>
+  <div id="authBody"><div class="skel"></div></div>
+ </div>
+</div>
+<div id="app" hidden>
+ <aside id="side"></aside>
+ <main>
+  <header>
+   <h2 id="title"></h2>
+   <button class="ib" data-act="theme" aria-label="Changer de thème"></button>
+   <button class="ib" data-act="notifs" aria-label="Notifications"></button>
+   <a href="#profil" class="avatar" id="me" aria-label="Mon profil"></a>
+  </header>
+  <div id="page"></div>
+ </main>
+ <nav id="bottom"></nav>
+</div>
+<div id="modals"></div>
+<div id="toasts" aria-live="polite"></div>
+<script>
+/* Alerte si les modules CDN ne se chargent pas */
+setTimeout(function(){if(!window.__styReady)document.getElementById('authBody').innerHTML='<p class="note-box">Impossible de charger Firebase. Vérifiez la connexion Internet puis rechargez la page.</p>'},12000);
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp, writeBatch, arrayUnion, increment, runTransaction } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+/* ============================================================
+   ⬇⬇⬇  COLLEZ ICI VOTRE CONFIGURATION FIREBASE  ⬇⬇⬇
+   Console Firebase > Paramètres du projet > Vos applications > Web
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyCshzgHied_gLyc5_hnRkELPOW6vTx9GDM",
+  authDomain: "stychat-707ff.firebaseapp.com",
+  projectId: "stychat-707ff",
+  storageBucket: "stychat-707ff.firebasestorage.app",
+  messagingSenderId: "4387021134",
+  appId: "1:4387021134:web:1622348f760894730a3e1f"
+};
+/* ⬆⬆⬆  FIN DE LA CONFIGURATION  ⬆⬆⬆ */
+
+window.__styReady = true;
+const WS = 'stychat';
+const configured = !firebaseConfig.apiKey.startsWith('VOTRE');
+let auth, db;
+if (configured) { const app = initializeApp(firebaseConfig); auth = getAuth(app); auth.languageCode = 'fr'; db = getFirestore(app); }
+
+/* ---------- Utilitaires ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const e = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => ymd(new Date());
+const toDate = v => !v ? null : v.toDate ? v.toDate() : typeof v === 'number' ? new Date(v) : new Date(v + 'T00:00');
+const fDate = v => toDate(v)?.toLocaleDateString('fr-FR', {day:'2-digit', month:'short', year:'numeric'}) ?? '—';
+const fTime = v => toDate(v)?.toLocaleString('fr-FR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) ?? '';
+const ar = n => new Intl.NumberFormat('fr-FR').format(Math.round(n || 0)) + ' Ar';
+const sum = (a, f) => a.reduce((s, x) => s + (Number(f(x)) || 0), 0);
+const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
+const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+const ICONS = {
+ home:'M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10', folder:'M3 6h6l2 2h10v11H3z', target:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8zM12 12h.01',
+ check:'M9 11l3 3 8-8M20 12v7a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1h11', wallet:'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l13-3v3M16 13.5h.01',
+ chart:'M4 20V4M4 20h16M8 16v-5M13 16V7M18 16v-8', chat:'M4 5h16v11H11l-5 4v-4H4z', cal:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+ note:'M5 3h10l4 4v14H5zM14 3v5h5M8 13h8M8 17h6', clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l4 2', user:'M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c0-4 4-6 8-6s8 2 8 6',
+ bell:'M6 9a6 6 0 0112 0c0 7 3 7 3 9H3c0-2 3-2 3-9M10 21h4', sun:'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19',
+ moon:'M20 14A8.5 8.5 0 019.5 4 8.5 8.5 0 1020 14z', plus:'M12 5v14M5 12h14', edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', trash:'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6',
+ menu:'M4 6h16M4 12h16M4 18h16', send:'M3 11l18-8-8 18-2-8z', back:'M15 5l-7 7 7 7', next:'M9 5l7 7-7 7', box:'M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9', out:'M10 4H4v16h6M16 8l4 4-4 4M20 12H9'
+};
+const icon = n => `<svg class="i" viewBox="0 0 24 24"><path d="${ICONS[n]}"/></svg>`;
+const empty = (ic, t) => `<div class="empty">${icon(ic)}<p>${t}</p></div>`;
+const btn = (act, label, id = '', cls = '', extra = '') => `<button type="button" class="btn ${cls}" data-act="${act}" data-id="${e(id)}" ${extra}>${label}</button>`;
+const ibtn = (act, ic, id, title, extra = '') => `<button type="button" class="ib" data-act="${act}" data-id="${e(id)}" title="${title}" aria-label="${title}" ${extra}>${icon(ic)}</button>`;
+
+function toast(msg, type = '') {
+  const t = document.createElement('div'); t.className = 'toast ' + type; t.textContent = msg;
+  $('#toasts').append(t); setTimeout(() => t.remove(), 4200);
+}
+const ERRORS = {
+ 'auth/invalid-credential':'Email ou mot de passe incorrect.', 'auth/email-already-in-use':'Cet email possède déjà un compte.', 'auth/weak-password':'Mot de passe trop faible (6 caractères minimum).',
+ 'auth/invalid-email':'Adresse email invalide.', 'auth/too-many-requests':'Trop de tentatives. Réessayez plus tard.', 'auth/network-request-failed':'Problème de connexion Internet.',
+ 'auth/user-disabled':'Ce compte est désactivé.', 'auth/requires-recent-login':'Reconnectez-vous puis réessayez.', 'auth/operation-not-allowed':'Activez la connexion Email/Mot de passe dans Firebase.',
+ 'permission-denied':'Accès refusé par les règles de sécurité.', 'unavailable':'Service indisponible, vérifiez votre connexion.', 'resource-exhausted':'Quota Firebase atteint pour aujourd’hui.'
+};
+const errText = x => ERRORS[x?.code] || x?.message || 'Une erreur est survenue.';
+const fail = x => { console.error(x); toast(errText(x), 'bad'); };
+const needNet = () => { if (!navigator.onLine) throw new Error('Vous êtes hors ligne : rien n’a été enregistré.'); };
+async function busy(el, fn) {
+  if (el) { el.disabled = true; el.classList.add('busy'); }
+  try { needNet(); await fn(); return true; } catch (x) { fail(x); return false; }
+  finally { if (el) { el.disabled = false; el.classList.remove('busy'); } }
+}
+
+/* ---------- Modales ---------- */
+function modal(html) {
+  const v = document.createElement('div'); v.className = 'veil'; v.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+  v.addEventListener('click', ev => { if (ev.target === v || ev.target.closest('[data-close]')) v.remove(); });
+  $('#modals').append(v); return v;
+}
+function confirmBox(text, ok = 'Supprimer') {
+  return new Promise(res => {
+    const v = modal(`<h3>Confirmation</h3><p>${e(text)}</p><div class="row" style="justify-content:flex-end;margin-top:20px"><button class="btn ghost" data-close>Annuler</button><button class="btn danger" id="yes">${ok}</button></div>`);
+    $('#yes', v).onclick = () => { res(true); v.remove(); };
+    new MutationObserver((_, o) => { if (!v.isConnected) { res(false); o.disconnect(); } }).observe($('#modals'), {childList:true});
+  });
+}
+/* Champ : [nom, libellé, type, options{req,opts,max}] */
+function formModal(title, fields, values, onSave) {
+  const html = fields.map(([n, l, t = 'text', o = {}]) => {
+    const v = values[n] ?? o.def ?? '', req = o.req ? 'required' : '';
+    if (t === 'textarea') return `<label class="f">${l}<textarea name="${n}" maxlength="${o.max || 3000}" ${req}>${e(v)}</textarea></label>`;
+    if (t === 'select') return `<label class="f">${l}<select name="${n}" ${req}>${Object.entries(o.opts).map(([k, x]) => `<option value="${e(k)}" ${String(v) === k ? 'selected' : ''}>${e(x)}</option>`).join('')}</select></label>`;
+    if (t === 'checks') return `<div class="f"><p class="muted">${l}</p>${Object.entries(o.opts).map(([k, x]) => `<label class="chk"><input type="checkbox" name="${n}" value="${e(k)}" ${(v || []).includes(k) ? 'checked' : ''}> ${e(x)}</label>`).join('')}</div>`;
+    const num = t === 'number' ? `min="${o.min ?? 0}" ${o.maxv ? `max="${o.maxv}"` : ''} step="1" inputmode="numeric"` : `maxlength="${o.max || 150}"`;
+    return `<label class="f">${l}<input name="${n}" type="${t}" value="${e(v)}" ${num} ${req}></label>`;
+  }).join('');
+  const m = modal(`<h3>${title}</h3><form>${html}<p class="err" hidden></p><div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-close>Annuler</button><button class="btn">Enregistrer</button></div></form>`);
+  $('form', m).onsubmit = async ev => {
+    ev.preventDefault();
+    const fd = new FormData(ev.target), data = {}, err = $('.err', m);
+    for (const [n, l, t = 'text', o = {}] of fields) {
+      data[n] = t === 'checks' ? fd.getAll(n) : String(fd.get(n) ?? '').trim();
+      if (o.req && !data[n].length) { err.textContent = `Le champ « ${l} » est obligatoire.`; err.hidden = false; return; }
+      if (t === 'number') data[n] = Math.round(Number(data[n]) || 0);
+    }
+    if (data.startDate && data.dueDate && data.dueDate < data.startDate) { err.textContent = 'La date limite doit suivre la date de début.'; err.hidden = false; return; }
+    if (await busy($('form .btn:not(.ghost)', m), () => onSave(data))) m.remove();
+  };
+}
+
+/* ---------- État ---------- */
+const S = { user:null, ws:null, members:{}, projects:[], objectives:[], tasks:[], transactions:[], events:[], notes:[], myNotes:[], lists:[], activities:[], conversations:[], messages:[], notifs:[], loaded:new Set() };
+let unsubs = [], msgUnsub = null, msgConv = null, msgLimit = 60, actLimit = 300;
+const col = (...p) => collection(db, 'workspaces', WS, ...p);
+const ref = (...p) => doc(db, 'workspaces', WS, ...p);
+const uid = () => S.user.uid;
+const partner = () => S.ws?.memberIds.find(x => x !== uid());
+const nameOf = u => u ? (S.members[u]?.name || 'Membre') : '—';
+const initials = u => nameOf(u).split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+const avatar = u => `<span class="avatar ${S.ws?.memberIds.indexOf(u) === 1 ? 'u1' : ''}" title="${e(nameOf(u))}">${e(initials(u))}</span>`;
+const memberOpts = () => Object.fromEntries((S.ws?.memberIds || []).map(u => [u, nameOf(u)]));
+const projOpts = (first = 'Aucun projet') => ({'': first, ...Object.fromEntries(S.projects.map(p => [p.id, p.name]))});
+const projName = id => id ? (S.projects.find(p => p.id === id)?.name ?? 'Projet supprimé') : '';
+
+/* ---------- Libellés ---------- */
+const PSTAT = {planned:'Planifié', active:'En cours', paused:'En pause', done:'Terminé', cancelled:'Annulé'};
+const OSTAT = {todo:'À faire', doing:'En cours', done:'Terminé', late:'En retard', cancelled:'Annulé'};
+const TSTAT = {todo:'À faire', doing:'En cours', done:'Terminée', cancelled:'Annulée'};
+const PRIO = {low:'Basse', medium:'Moyenne', high:'Haute'};
+const TXT = {contribution:'Contribution', income:'Revenu', expense:'Dépense'};
+const CATS = ['Matériel','Transport','Communication','Alimentation','Loyer','Services','Salaires','Marketing','Contribution','Vente','Autre'];
+const ETYPE = {rdv:'Rendez-vous', event:'Événement partagé', reminder:'Rappel'};
+const LKIND = {todo:'À faire', shopping:'Achats', needs:'Besoins', ideas:'Idées'};
+
+const late = x => x.dueDate && x.dueDate < today() && !['done','cancelled'].includes(x.status);
+const stat = (x, map) => late(x) || x.status === 'late' ? `<span class="chip bad">En retard</span>` : `<span class="chip ${x.status === 'done' ? 'ok' : x.status === 'cancelled' ? 'grey' : ['doing','active'].includes(x.status) ? 'warn' : ''}">${map[x.status] || ''}</span>`;
+const prio = p => `<span class="chip ${p === 'high' ? 'bad' : p === 'medium' ? 'warn' : 'grey'}">${PRIO[p] || ''}</span>`;
+/* Progression : automatique si le projet a des objectifs/tâches, sinon valeur saisie */
+function progress(p) {
+  const os = S.objectives.filter(o => o.projectId === p.id && o.status !== 'cancelled');
+  const ts = S.tasks.filter(t => t.projectId === p.id && t.status !== 'cancelled');
+  const n = os.length + ts.length;
+  if (!n) return p.status === 'done' ? 100 : (p.progress || 0);
+  return Math.round((sum(os, o => o.status === 'done' ? 100 : o.progress || 0) + ts.filter(t => t.status === 'done').length * 100) / n);
+}
+function money(txs = S.transactions) {
+  const of = t => sum(txs.filter(x => x.type === t), x => x.amount);
+  const c = of('contribution'), r = of('income'), d = of('expense');
+  return {c, r, d, balance: c + r - d};
+}
+function rates() {
+  const o = S.objectives.filter(x => x.status !== 'cancelled'), t = S.tasks.filter(x => x.status !== 'cancelled');
+  const od = o.filter(x => x.status === 'done').length, td = t.filter(x => x.status === 'done').length;
+  return {o:o.length, od, t:t.length, td, global: pct(od + td, o.length + t.length)};
+}
+
+/* ---------- Écritures ---------- */
+function logInto(b, type, text, projectId = '') {
+  b.set(doc(col('activities')), {userId:uid(), type, text:text.slice(0, 300), projectId:projectId || '', createdAt:serverTimestamp()});
+}
+function notifyInto(b, text, link) {
+  if (partner()) b.set(doc(col('notifications')), {to:partner(), from:uid(), text:text.slice(0, 300), link, read:false, createdAt:serverTimestamp()});
+}
+async function save(coll, id, data, act, notif) {
+  needNet();
+  const b = writeBatch(db), r = id ? ref(coll, id) : doc(col(coll));
+  if (id) b.update(r, {...data, updatedAt:serverTimestamp()});
+  else b.set(r, {...data, createdBy:uid(), createdAt:serverTimestamp(), updatedAt:serverTimestamp()});
+  if (act) logInto(b, act[0], act[1], coll === 'projects' ? r.id : act[2] ?? data.projectId);
+  if (notif) notifyInto(b, notif[0], notif[1]);
+  await b.commit(); toast('Enregistré', 'ok'); return r.id;
+}
+async function remove(coll, x, label) {
+  if (!await confirmBox(`Supprimer « ${label} » ? Cette action est définitive.`)) return;
+  await busy(null, async () => {
+    const b = writeBatch(db); b.delete(ref(coll, x.id)); logInto(b, 'delete', `Suppression : ${label}`, x.projectId); await b.commit(); toast('Supprimé', 'ok');
+  });
+}
+
+/* ---------- Authentification ---------- */
+let authTab = 'login';
+function authView() {
+  const box = $('#authBody');
+  if (!configured) { box.innerHTML = `<div class="note-box"><b>Configuration requise.</b><br>Ouvrez <code>index.html</code>, cherchez « COLLEZ ICI » et remplacez les valeurs par votre <code>firebaseConfig</code>. Suivez le guide fourni.</div>`; return; }
+  const reg = authTab === 'register', reset = authTab === 'reset';
+  box.innerHTML = `${reset ? '<h3>Mot de passe oublié</h3><br>' : `<div class="tabs"><button type="button" data-act="tab" data-id="login" class="${reg ? '' : 'on'}">Connexion</button><button type="button" data-act="tab" data-id="register" class="${reg ? 'on' : ''}">Inscription</button></div>`}
+  <form id="authForm">
+   ${reg ? '<label class="f">Nom<input name="name" required maxlength="60" autocomplete="name"></label>' : ''}
+   <label class="f">Email<input name="email" type="email" required autocomplete="email"></label>
+   ${reset ? '' : `<label class="f">Mot de passe<input name="password" type="password" required minlength="6" autocomplete="${reg ? 'new-password' : 'current-password'}"></label>`}
+   <button class="btn wide">${reset ? 'Envoyer le lien' : reg ? 'Créer mon compte' : 'Se connecter'}</button>
+  </form>
+  <p style="text-align:center;margin-top:14px"><a href="#" data-act="tab" data-id="${reset ? 'login' : 'reset'}">${reset ? 'Retour à la connexion' : 'Mot de passe oublié ?'}</a></p>`;
+  $('#authForm').onsubmit = ev => {
+    ev.preventDefault();
+    const f = Object.fromEntries(new FormData(ev.target));
+    busy($('#authForm .btn'), async () => {
+      if (reset) { await sendPasswordResetEmail(auth, f.email.trim()); toast('Si ce compte existe, un email a été envoyé.', 'ok'); }
+      else if (reg) {
+        if (!f.name.trim()) throw new Error('Le nom est obligatoire.');
+        S.pendingName = f.name.trim();
+        const c = await createUserWithEmailAndPassword(auth, f.email.trim(), f.password);
+        await updateProfile(c.user, {displayName:S.pendingName});
+        await sendEmailVerification(c.user);
+      } else await signInWithEmailAndPassword(auth, f.email.trim(), f.password);
+    });
+  };
+}
+function gate(html) { $('#app').hidden = true; $('#auth').hidden = false; $('#authBody').innerHTML = html; }
+function verifyView() {
+  gate(`<p class="note-box">Un lien de vérification a été envoyé à <b>${e(S.user.email)}</b>. Ouvrez-le (vérifiez les spams) puis revenez ici.</p>
+  ${btn('verified', 'J’ai vérifié mon email', '', 'wide')}<br><br>${btn('resend', 'Renvoyer le lien', '', 'ghost wide')}<br><br>${btn('logout', 'Se déconnecter', '', 'ghost wide')}`);
+}
+
+/* ---------- Entrée dans l'espace privé ---------- */
+async function enter() {
+  gate('<div class="skel"></div><p class="muted" style="text-align:center">Ouverture de votre espace…</p>');
+  const u = S.user, wsRef = doc(db, 'workspaces', WS), email = u.email.toLowerCase();
+  try {
+    await u.getIdToken(true); // jeton à jour (email vérifié) pour les règles
+    await setDoc(doc(db, 'users', u.uid), {name:(u.displayName || S.pendingName || email).slice(0, 60), email, updatedAt:serverTimestamp()}, {merge:true});
+    let snap = await getDoc(wsRef);
+    if (!snap.exists()) await setDoc(wsRef, {memberIds:[u.uid], inviteEmail:'', createdAt:serverTimestamp()});
+    else {
+      const d = snap.data();
+      if (!d.memberIds.includes(u.uid)) await updateDoc(wsRef, {memberIds:[...d.memberIds, u.uid]});
+    }
+    const mRef = ref('members', u.uid), mine = await getDoc(mRef);
+    if (!mine.exists()) await setDoc(mRef, {name:(u.displayName || S.pendingName || email.split('@')[0]).slice(0, 60), email, phone:'', bio:''});
+    subscribe();
+  } catch (x) {
+    console.error(x);
+    const denied = x.code === 'permission-denied';
+    gate(`<p class="note-box">${denied ? `L’adresse <b>${e(email)}</b> n’a pas accès à cet espace. Demandez au propriétaire de vous inviter depuis son profil. Si vous êtes le propriétaire, vérifiez l’email inscrit dans les règles Firestore.` : e(errText(x))}</p>${btn('retry', 'Réessayer', '', 'wide')}<br><br>${btn('logout', 'Se déconnecter', '', 'ghost wide')}`);
+  }
+}
+
+/* ---------- Abonnements temps réel ---------- */
+function watch(key, q, after) {
+  unsubs.push(onSnapshot(q, snap => {
+    S[key] = snap.docs.map(d => ({id:d.id, ...d.data({serverTimestamps:'estimate'})}));
+    S.loaded.add(key); after?.(snap); schedule();
+  }, fail));
+}
+function subscribe() {
+  stop();
+  let first = true;
+  unsubs.push(onSnapshot(doc(db, 'workspaces', WS), s => { S.ws = s.data(); schedule(); }, fail));
+  unsubs.push(onSnapshot(col('members'), s => { S.members = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); S.loaded.add('members'); schedule(); }, fail));
+  ['projects','objectives','tasks','transactions','events','notes'].forEach(k => watch(k, col(k)));
+  watch('lists', col('shared_lists'));
+  watch('myNotes', collection(db, 'users', uid(), 'notes'));
+  watchActivities();
+  watch('conversations', col('conversations'), snap => {
+    if (!snap.metadata.fromCache && !snap.docs.some(d => d.id === 'general'))
+      setDoc(ref('conversations', 'general'), {title:'Discussion générale', createdBy:uid(), createdAt:serverTimestamp(), lastText:'', lastAt:serverTimestamp(), lastSender:'', unread:{}, lastRead:{}}).catch(fail);
+    snap.docChanges().forEach(c => { const d = c.doc.data(); if (!first && c.type === 'modified' && !c.doc.metadata.hasPendingWrites && d.lastSender !== uid() && d.unread?.[uid()] && !(route().page === 'messages' && msgConv === c.doc.id) && d.lastText !== S.lastSeen) { S.lastSeen = d.lastText; toast(`${nameOf(d.lastSender)} : ${d.lastText}`); } });
+    first = false;
+  });
+  let firstN = true;
+  watch('notifs', query(col('notifications'), where('to', '==', uid()), limit(200)), snap => {
+    if (!firstN) snap.docChanges().filter(c => c.type === 'added').forEach(c => { toast(c.doc.data().text); browserNotify(c.doc.data().text); });
+    firstN = false;
+  });
+  $('#auth').hidden = true; $('#app').hidden = false; go();
+}
+let actUnsub = null;
+function watchActivities() {
+  actUnsub?.();
+  actUnsub = onSnapshot(query(col('activities'), orderBy('createdAt', 'desc'), limit(actLimit)), s => { S.activities = s.docs.map(d => ({id:d.id, ...d.data({serverTimestamps:'estimate'})})); S.loaded.add('activities'); schedule(); }, fail);
+}
+function stop() {
+  unsubs.forEach(f => f()); unsubs = []; actUnsub?.(); msgUnsub?.(); actUnsub = msgUnsub = null; msgConv = null; S.loaded.clear();
+}
+function browserNotify(text) { try { if (window.Notification?.permission === 'granted' && document.hidden) new Notification('StyChat', {body:text}); } catch { /* non disponible sur certains Android */ } }
+
+/* ============================================================
+   PAGES : shell() construit la structure fixe (filtres, saisie),
+   update() redessine les données à chaque changement Firebase.
+   ============================================================ */
+const F = {}; // valeurs des filtres
+const val = id => $('#' + id)?.value ?? '';
+const sel = (id, opts) => `<select class="in" id="${id}" aria-label="${id}">${Object.entries(opts).map(([k, v]) => `<option value="${e(k)}" ${F[id] === k ? 'selected' : ''}>${e(v)}</option>`).join('')}</select>`;
+const search = (id, ph) => `<input class="in" id="${id}" type="search" placeholder="${ph}" value="${e(F[id] || '')}">`;
+function refill(id, opts) { const s = $('#' + id); if (!s) return; const v = s.value || F[id] || ''; s.innerHTML = Object.entries(opts).map(([k, x]) => `<option value="${e(k)}">${e(x)}</option>`).join(''); s.value = v in opts ? v : ''; }
+/* Remplace le contenu en conservant la saisie en cours */
+function put(el, html) {
+  if (!el) return;
+  const keep = $$('input[id],textarea[id]', el).map(i => [i.id, i.value, i === document.activeElement]);
+  el.innerHTML = html;
+  keep.forEach(([id, v, f]) => { const i = $('#' + id); if (i) { i.value = v; if (f) i.focus(); } });
+}
+const charts = {};
+function chart(id, type, labels, datasets, opts = {}) {
+  const cv = $('#' + id); if (!cv || !window.Chart) return;
+  const css = getComputedStyle(document.documentElement), tick = css.getPropertyValue('--muted').trim(), line = css.getPropertyValue('--line').trim();
+  const colors = ['#1E6BFF','#38BDF8','#0A2463','#6D5DF6','#0EA5A0','#94B8FF','#D98A04','#E5484D'];
+  datasets.forEach((d, i) => Object.assign(d, {backgroundColor: type === 'doughnut' ? colors : type === 'line' ? 'rgba(30,107,255,.15)' : colors[i], borderColor: type === 'doughnut' ? css.getPropertyValue('--card').trim() : colors[i], borderRadius:8, fill:true, tension:.4}));
+  const options = {responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{color:tick, usePointStyle:true}}}, ...(type === 'doughnut' ? {cutout:'68%'} : {scales:{x:{ticks:{color:tick}, grid:{display:false}}, y:{beginAtZero:true, ticks:{color:tick}, grid:{color:line}}}}), ...opts};
+  if (charts[id]?.canvas === cv) { charts[id].data = {labels, datasets}; charts[id].options = options; charts[id].update(); }
+  else { charts[id]?.destroy(); charts[id] = new Chart(cv, {type, data:{labels, datasets}, options}); }
+}
+const chartCard = (id, t) => `<div class="card hov"><h3>${t}</h3><div class="chart"><canvas id="${id}"></canvas></div></div>`;
+const kpi = (ic, v, label, cls = '') => `<div class="card hov kpi ${cls}"><div class="ic">${icon(ic)}</div><b>${v}</b><span>${label}</span></div>`;
+const actRow = a => `<div class="item">${avatar(a.userId)}<div class="sp"><div>${e(a.text)}</div><div class="muted">${e(nameOf(a.userId))} · ${fTime(a.createdAt)}${a.projectId ? ' · ' + e(projName(a.projectId)) : ''}</div></div></div>`;
+
+function projectCard(p) {
+  const pr = progress(p);
+  return `<a href="#projet/${p.id}" class="card hov" style="color:inherit;display:block">
+  <div class="row between"><span class="row">${stat(p, PSTAT)}${prio(p.priority)}${p.archived ? '<span class="chip grey">Archivé</span>' : ''}</span>${avatar(p.ownerUid)}</div>
+  <h3 style="margin-top:10px">${e(p.name)}</h3><p class="muted">${e((p.description || '').slice(0, 100))}</p>
+  <div class="bar"><i style="width:${pr}%"></i></div>
+  <div class="row between muted"><b>${pr}%</b><span>${ar(p.budget)}</span><span>Limite : ${fDate(p.dueDate)}</span></div></a>`;
+}
+function objectiveRow(o, showProj = true) {
+  return `<div class="item">${ibtn('toggleObj', 'check', o.id, o.status === 'done' ? 'Rouvrir' : 'Valider', o.status === 'done' ? 'style="background:var(--ok);color:#fff"' : '')}
+  <div class="sp"><b class="${o.status === 'done' ? 'done-t' : ''}">${e(o.title)}</b>
+  <div class="muted">${showProj ? e(projName(o.projectId)) + ' · ' : ''}${e(nameOf(o.assignee))} · limite ${fDate(o.dueDate)}${o.budget ? ' · ' + ar(o.budget) : ''}${o.doneAt ? ' · réalisé le ' + fDate(o.doneAt) : ''}</div>
+  <div class="muted txt">${e(o.description)}</div><div class="bar"><i style="width:${o.status === 'done' ? 100 : o.progress || 0}%"></i></div>
+  <div class="row">${stat(o, OSTAT)}<span class="muted">Ajouté le ${fDate(o.createdAt)}</span><span class="sp"></span>${ibtn('editObj', 'edit', o.id, 'Modifier')}${ibtn('delObj', 'trash', o.id, 'Supprimer')}</div></div></div>`;
+}
+function taskRow(t, showProj = true) {
+  return `<div class="item">${ibtn('toggleTask', 'check', t.id, t.status === 'done' ? 'Rouvrir' : 'Valider', t.status === 'done' ? 'style="background:var(--ok);color:#fff"' : '')}
+  <div class="sp"><b class="${t.status === 'done' ? 'done-t' : ''}">${e(t.title)}</b>
+  <div class="muted">${showProj && t.projectId ? e(projName(t.projectId)) + ' · ' : ''}${e(nameOf(t.assignee))} · limite ${fDate(t.dueDate)} · créée le ${fDate(t.createdAt)}</div>
+  <div class="muted txt">${e(t.description)}</div>
+  <div class="row" style="margin-top:7px">${stat(t, TSTAT)}${prio(t.priority)}<select class="in" style="width:auto;padding:4px 8px;font-size:12px" data-change="taskStatus" data-id="${t.id}" aria-label="Statut">${Object.entries(TSTAT).map(([k, v]) => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select><span class="sp"></span>${btn('comments', `💬 ${t.comments?.length || 0}`, t.id, 'ghost sm', 'data-coll="tasks"')}${ibtn('editTask', 'edit', t.id, 'Modifier')}${ibtn('delTask', 'trash', t.id, 'Supprimer')}</div></div></div>`;
+}
+const commentList = c => (c || []).map(x => `<div class="item">${avatar(x.uid)}<div class="sp"><div class="txt">${e(x.text)}</div><div class="muted">${e(nameOf(x.uid))} · ${fTime(x.at)}</div></div></div>`).join('') || '<p class="muted">Aucun commentaire.</p>';
+const txRow = t => `<div class="item"><div class="sp"><div class="row between"><b>${e(t.description || t.category)}</b><b style="color:var(--${t.type === 'expense' ? 'bad' : 'ok'})">${t.type === 'expense' ? '−' : '+'} ${ar(t.amount)}</b></div>
+  <div class="muted">${TXT[t.type]} · ${e(t.category)} · ${fDate(t.date)} · ${e(nameOf(t.assignee))}${t.projectId ? ' · ' + e(projName(t.projectId)) : ''}</div></div>${ibtn('editTx', 'edit', t.id, 'Modifier')}${ibtn('delTx', 'trash', t.id, 'Supprimer')}</div>`;
+
+function allEvents() {
+  return [
+    ...S.events.map(x => ({id:x.id, date:x.date, time:x.time, title:x.title, kind:ETYPE[x.type], own:true, desc:x.description})),
+    ...S.projects.filter(x => x.dueDate && !x.archived).map(x => ({date:x.dueDate, title:x.name, kind:'Échéance projet', link:'projet/' + x.id})),
+    ...S.objectives.filter(x => x.dueDate && x.status !== 'cancelled').map(x => ({date:x.dueDate, title:x.title, kind:'Limite objectif', link:'objectifs'})),
+    ...S.tasks.filter(x => x.dueDate && x.status !== 'cancelled').map(x => ({date:x.dueDate, title:x.title, kind:'Limite tâche', link:'taches'}))
+  ].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+}
+const eventRow = x => `<div class="item"><div class="sp"><b>${e(x.title)}</b><div class="muted">${fDate(x.date)} ${e(x.time || '')} · ${x.kind}</div>${x.desc ? `<div class="muted txt">${e(x.desc)}</div>` : ''}</div>${x.own ? ibtn('editEvent', 'edit', x.id, 'Modifier') + ibtn('delEvent', 'trash', x.id, 'Supprimer') : `<a href="#${x.link}" class="btn ghost sm">Voir</a>`}</div>`;
+
+let month = new Date(), day = today();
+const PAGES = {
+ dashboard: { title:'Tableau de bord', shell: () => `<div id="b"></div>`, update() {
+   const r = rates(), m = money(), P = S.projects;
+   put($('#b'), `<div class="kpis">
+    ${kpi('wallet', ar(m.balance), 'Solde disponible', 'hero')}${kpi('chart', r.global + ' %', 'Taux global de réussite', 'hero')}
+    ${kpi('folder', P.length, 'Projets')}${kpi('clock', P.filter(p => p.status === 'active').length, 'Projets en cours')}${kpi('check', P.filter(p => p.status === 'done').length, 'Projets terminés')}
+    ${kpi('target', S.objectives.length, 'Objectifs')}${kpi('target', r.od, 'Objectifs atteints')}${kpi('check', r.td, 'Tâches terminées')}${kpi('clock', S.tasks.filter(t => ['todo','doing'].includes(t.status)).length, 'Tâches en attente')}
+    ${kpi('wallet', ar(sum(P, p => p.budget)), 'Budget total prévu')}${kpi('wallet', ar(m.d), 'Total des dépenses')}</div>
+    <div class="grid two"><div class="card"><h3>Projets actifs</h3>${P.filter(p => p.status === 'active' && !p.archived).slice(0, 5).map(p => `<a class="item" href="#projet/${p.id}" style="color:inherit"><div class="sp"><b>${e(p.name)}</b><div class="bar"><i style="width:${progress(p)}%"></i></div></div><b>${progress(p)}%</b></a>`).join('') || empty('folder', 'Aucun projet en cours.')}</div>
+    <div class="card"><h3>Activités récentes</h3>${S.activities.slice(0, 7).map(actRow).join('') || empty('clock', 'Aucune activité pour le moment.')}</div></div>`);
+ }},
+
+ projets: { title:'Projets', shell: () => `<div class="tools">${search('pq', 'Rechercher un projet…')}${sel('pst', {'':'Tous les statuts', ...PSTAT, archived:'Archivés'})}${sel('pscope', {'':'Tous', shared:'Partagés', mine:'Personnels'})}${sel('psort', {new:'Plus récents', old:'Plus anciens', due:'Date limite'})}${btn('newProject', icon('plus') + 'Projet')}</div><div class="grid" id="b"></div>`, update() {
+   const st = val('pst'), sc = val('pscope'), so = val('psort');
+   const list = S.projects.filter(p => norm(p.name + p.description).includes(norm(val('pq'))) && (st === 'archived' ? p.archived : !p.archived && (!st || p.status === st)) && (!sc || (sc === 'shared' ? p.memberIds?.length > 1 : p.memberIds?.length === 1 && p.memberIds[0] === uid())))
+    .sort((a, b) => so === 'due' ? (a.dueDate || '9').localeCompare(b.dueDate || '9') : (toDate(a.createdAt) - toDate(b.createdAt)) * (so === 'old' ? 1 : -1));
+   put($('#b'), list.map(projectCard).join('') || empty('folder', 'Aucun projet ici. Créez le premier !'));
+ }},
+
+ projet: { title:'Détail du projet', shell: () => `<div id="b"></div><div class="card"><h3>Commentaires</h3><div id="cm"></div><form class="row" id="cform"><input class="in sp" id="ctext" maxlength="1000" placeholder="Votre commentaire…" required><button class="btn">${icon('send')}</button></form></div>`,
+  init(id) { $('#cform').onsubmit = ev => { ev.preventDefault(); addComment('projects', id, $('#ctext'), $('#cform .btn')); }; },
+  update(id) {
+   const p = S.projects.find(x => x.id === id);
+   if (!p) return put($('#b'), empty('folder', S.loaded.has('projects') ? 'Ce projet n’existe plus.' : 'Chargement…'));
+   const tx = S.transactions.filter(t => t.projectId === id), m = money(tx), pr = progress(p);
+   const os = S.objectives.filter(o => o.projectId === id), ts = S.tasks.filter(t => t.projectId === id);
+   put($('#b'), `<div class="card" style="margin-bottom:15px"><div class="row between"><a href="#projets" class="btn ghost sm">${icon('back')}Projets</a><span class="row">${ibtn('editProject', 'edit', id, 'Modifier')}${p.status === 'done' ? ibtn('archive', 'box', id, p.archived ? 'Désarchiver' : 'Archiver') : ''}${ibtn('delProject', 'trash', id, 'Supprimer')}</span></div>
+    <h3 style="font-size:22px;margin-top:14px">${e(p.name)}</h3><div class="row">${stat(p, PSTAT)}${prio(p.priority)}${p.archived ? '<span class="chip grey">Archivé</span>' : ''}</div><p class="txt" style="margin-top:10px">${e(p.description)}</p>
+    <div class="bar"><i style="width:${pr}%"></i></div><b>${pr} % d’avancement</b>
+    <p class="muted">Créé le ${fDate(p.createdAt)} · Début ${fDate(p.startDate)} · Limite ${fDate(p.dueDate)}<br>Responsable : ${e(nameOf(p.ownerUid))} · Membres : ${e((p.memberIds || []).map(nameOf).join(', '))}<br>Réussite des objectifs : ${pct(os.filter(o => o.status === 'done').length, os.filter(o => o.status !== 'cancelled').length)} %</p></div>
+    <div class="kpis">${kpi('wallet', ar(p.budget), 'Budget prévisionnel')}${kpi('wallet', ar(m.d), 'Dépenses')}${kpi('wallet', ar(p.budget - m.d), 'Budget restant')}${kpi('chart', ar(m.balance), 'Solde du projet')}</div>
+    <div class="grid two"><div class="card"><div class="row between"><h3>Objectifs</h3>${btn('newObj', icon('plus') + 'Ajouter', id, 'sm')}</div>${os.map(o => objectiveRow(o, false)).join('') || '<p class="muted">Aucun objectif.</p>'}</div>
+    <div class="card"><div class="row between"><h3>Tâches</h3>${btn('newTask', icon('plus') + 'Ajouter', id, 'sm')}</div>${ts.map(t => taskRow(t, false)).join('') || '<p class="muted">Aucune tâche.</p>'}</div></div>`);
+   put($('#cm'), commentList(p.comments));
+ }},
+
+ objectifs: { title:'Objectifs', shell: () => `<div class="tools">${search('oq', 'Rechercher…')}${sel('opr', projOpts('Tous les projets'))}${sel('ost', {'':'Tous les statuts', ...OSTAT})}${btn('newObj', icon('plus') + 'Objectif')}</div><div id="b"></div>`, update() {
+   refill('opr', projOpts('Tous les projets'));
+   const r = rates(), st = val('ost');
+   const list = S.objectives.filter(o => norm(o.title + o.description).includes(norm(val('oq'))) && (!val('opr') || o.projectId === val('opr')) && (!st || (st === 'late' ? late(o) || o.status === 'late' : o.status === st)));
+   put($('#b'), `<div class="card" style="margin-bottom:15px"><b>Taux de réussite : ${pct(r.od, r.o)} %</b> <span class="muted">(${r.od} sur ${r.o}, hors annulés)</span><div class="bar"><i style="width:${pct(r.od, r.o)}%"></i></div></div><div class="grid two">${list.map(o => objectiveRow(o)).join('') || empty('target', 'Aucun objectif à afficher.')}</div>`);
+ }},
+
+ taches: { title:'Tâches', shell: () => `<div class="tools">${search('tq', 'Rechercher une tâche…')}${sel('tpr', projOpts('Tous les projets'))}${sel('tst', {'':'Tous les statuts', ...TSTAT, late:'En retard'})}${sel('tas', {'':'Tout le monde', ...memberOpts()})}${sel('tpri', {'':'Toutes priorités', ...PRIO})}${btn('newTask', icon('plus') + 'Tâche')}</div><div class="grid two" id="b"></div>`, update() {
+   refill('tpr', projOpts('Tous les projets')); refill('tas', {'':'Tout le monde', ...memberOpts()});
+   const st = val('tst');
+   const list = S.tasks.filter(t => norm(t.title + t.description).includes(norm(val('tq'))) && (!val('tpr') || t.projectId === val('tpr')) && (!val('tas') || t.assignee === val('tas')) && (!val('tpri') || t.priority === val('tpri')) && (!st || (st === 'late' ? late(t) : t.status === st)))
+    .sort((a, b) => (a.status === 'done') - (b.status === 'done') || (a.dueDate || '9').localeCompare(b.dueDate || '9'));
+   put($('#b'), list.map(t => taskRow(t)).join('') || empty('check', 'Aucune tâche à afficher.'));
+ }},
+
+ finances: { title:'Finances', shell: () => `<div class="tools">${sel('fpr', projOpts('Tous les projets'))}${sel('fcat', {'':'Toutes catégories', ...Object.fromEntries(CATS.map(c => [c, c]))})}${sel('ftype', {'':'Tous les types', ...TXT})}<input type="date" class="in" id="ffrom" aria-label="Du"><input type="date" class="in" id="fto" aria-label="Au">${btn('newTx', icon('plus') + 'Opération')}</div><div id="b"></div>`, update() {
+   refill('fpr', projOpts('Tous les projets'));
+   const pr = val('fpr'), list = S.transactions.filter(t => (!pr || t.projectId === pr) && (!val('fcat') || t.category === val('fcat')) && (!val('ftype') || t.type === val('ftype')) && (!val('ffrom') || t.date >= val('ffrom')) && (!val('fto') || t.date <= val('fto'))).sort((a, b) => b.date.localeCompare(a.date));
+   const m = money(), planned = sum(S.projects.filter(p => !pr || p.id === pr), p => p.budget), spent = money(S.transactions.filter(t => !pr || t.projectId === pr)).d, f = money(list);
+   put($('#b'), `<div class="kpis">${kpi('wallet', ar(m.balance), 'Solde global', 'hero')}${kpi('wallet', ar(planned - spent), 'Budget restant' + (pr ? ' (projet)' : ''), 'hero')}${kpi('wallet', ar(planned), 'Budget prévisionnel')}${kpi('plus', ar(f.c), 'Contributions')}${kpi('chart', ar(f.r), 'Revenus')}${kpi('wallet', ar(f.d), 'Dépenses')}</div>
+   <p class="muted" style="margin-bottom:12px">Contributions : ${(S.ws?.memberIds || []).map(u => `<b>${e(nameOf(u))}</b> ${ar(sum(list.filter(t => t.type === 'contribution' && t.assignee === u), t => t.amount))}`).join(' · ')}. Suivi comptable uniquement, aucun paiement réel.</p>
+   <div class="card"><h3>Historique des transactions (${list.length})</h3>${list.map(txRow).join('') || empty('wallet', 'Aucune opération.')}</div>`);
+ }},
+
+ stats: { title:'Statistiques', shell: () => `<div class="kpis" id="k"></div><div class="grid two">${chartCard('c1','Progression des projets (%)')}${chartCard('c2','Objectifs réalisés / non réalisés')}${chartCard('c3','Productivité par utilisateur')}${chartCard('c4','Évolution des dépenses')}${chartCard('c5','Répartition du budget')}${chartCard('c6','Budget prévu et utilisé')}${chartCard('c7','Activités mensuelles')}<div class="card"><h3>Réussite par projet</h3><div id="b"></div></div></div>`, update() {
+   const r = rates(), P = S.projects.slice(0, 12), ids = S.ws?.memberIds || [];
+   const months = [...Array(6)].map((_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); return d; });
+   const ml = months.map(d => d.toLocaleDateString('fr-FR', {month:'short', year:'2-digit'})), mk = months.map(d => ymd(d).slice(0, 7));
+   put($('#k'), kpi('chart', r.global + ' %', 'Réussite globale') + kpi('target', r.od, 'Objectifs réalisés') + kpi('target', r.o - r.od, 'Objectifs non réalisés'));
+   const rate = p => { const a = [...S.objectives, ...S.tasks].filter(x => x.projectId === p.id && x.status !== 'cancelled'); return [a.filter(x => x.status === 'done').length, a.length]; };
+   put($('#b'), S.projects.map(p => { const [d, n] = rate(p); return `<div class="item"><div class="sp"><b>${e(p.name)}</b><div class="bar"><i style="width:${pct(d, n)}%"></i></div></div><b>${n ? pct(d, n) + ' %' : '—'}</b></div>`; }).join('') || '<p class="muted">Aucun projet.</p>');
+   const names = P.map(p => p.name.slice(0, 18));
+   chart('c1', 'bar', names, [{label:'Progression', data:P.map(progress)}]);
+   chart('c2', 'doughnut', ['Réalisés','Non réalisés'], [{data:[r.od, r.o - r.od]}]);
+   chart('c3', 'bar', ids.map(nameOf), [{label:'Tâches terminées', data:ids.map(u => S.tasks.filter(t => t.assignee === u && t.status === 'done').length)}, {label:'Objectifs atteints', data:ids.map(u => S.objectives.filter(t => t.assignee === u && t.status === 'done').length)}]);
+   chart('c4', 'line', ml, [{label:'Dépenses (Ar)', data:mk.map(k => sum(S.transactions.filter(t => t.type === 'expense' && t.date.startsWith(k)), t => t.amount))}]);
+   chart('c5', 'doughnut', names, [{data:P.map(p => p.budget)}]);
+   chart('c6', 'bar', names, [{label:'Prévu', data:P.map(p => p.budget)}, {label:'Utilisé', data:P.map(p => money(S.transactions.filter(t => t.projectId === p.id)).d)}]);
+   chart('c7', 'bar', ml, [{label:'Activités (dernières chargées)', data:mk.map(k => S.activities.filter(a => ymd(toDate(a.createdAt) || new Date()).startsWith(k)).length)}]);
+ }},
+
+ messages: { title:'Messages', shell: () => `<div class="chat-wrap ${F.showList ? 'list' : ''}" id="cw"><div class="card conv-list">${search('mq', 'Rechercher…')}<div style="margin:10px 0">${btn('newConv', icon('plus') + 'Conversation', '', 'sm wide')}</div><div id="cl"></div></div>
+   <div class="card chat"><div class="chat-h">${ibtn('convList', 'back', '', 'Conversations', 'style="flex:none"')}<b class="sp" id="ct"></b></div><div id="msgs"></div><form class="composer" id="send"><textarea class="in" id="mtext" maxlength="4000" placeholder="Votre message…" aria-label="Message"></textarea><button class="btn" aria-label="Envoyer">${icon('send')}</button></form></div></div>`,
+  init() {
+   $('#send').onsubmit = ev => { ev.preventDefault(); sendMessage(); };
+   $('#mtext').onkeydown = ev => { if (ev.key === 'Enter' && !ev.shiftKey && matchMedia('(pointer:fine)').matches) { ev.preventDefault(); sendMessage(); } };
+   openConv(F.conv || 'general');
+  },
+  update() {
+   const q = norm(val('mq')), list = [...S.conversations].sort((a, b) => toDate(b.lastAt) - toDate(a.lastAt));
+   put($('#cl'), list.filter(c => !q || norm(c.title + c.lastText).includes(q) || (c.id === msgConv && S.messages.some(m => norm(m.text).includes(q)))).map(c => `<button type="button" class="item conv ${c.id === msgConv ? 'on' : ''}" data-act="openConv" data-id="${c.id}"><span class="sp"><b>${e(c.title)}</b><br><span class="muted">${e((c.lastText || 'Aucun message').slice(0, 40))}</span></span>${c.unread?.[uid()] ? `<span class="badge">${c.unread[uid()]}</span>` : ''}</button>`).join('') || '<p class="muted">Aucun résultat.</p>');
+   const c = S.conversations.find(x => x.id === msgConv);
+   $('#ct').textContent = c ? c.title + (partner() ? ' · ' + nameOf(partner()) : '') : '';
+   const box = $('#msgs'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80 || !box.dataset.seen;
+   const seenAt = toDate(c?.lastRead?.[partner()]);
+   const shown = S.messages.filter(m => !q || norm(m.text).includes(q));
+   put(box, (S.messages.length >= msgLimit ? btn('older', 'Charger les messages précédents', '', 'ghost sm') : '') + (shown.map(m => `<div class="msg ${m.senderId === uid() ? 'me' : ''} ${box.dataset.seen?.includes(m.id) ? 'old' : ''}">${m.senderId === uid() ? '' : `<b class="muted">${e(nameOf(m.senderId))}</b><br>`}${e(m.text)}<small>${fTime(m.createdAt)}${m.senderId === uid() ? (m.pending ? ' · envoi…' : seenAt && seenAt >= toDate(m.createdAt) ? ' · ✓✓ Lu' : ' · ✓ Envoyé') : ''}</small></div>`).join('') || empty('chat', q ? 'Aucun message trouvé.' : 'Démarrez la conversation.')));
+   box.dataset.seen = S.messages.map(m => m.id).join(' ');
+   if (atEnd && !q) box.scrollTop = box.scrollHeight;
+   markRead();
+ }},
+
+ calendrier: { title:'Calendrier', shell: () => `<div class="grid two"><div class="card" id="c"></div><div class="card" id="d"></div></div><div class="card"><h3>Prochaines échéances et événements</h3><div id="b"></div></div>`, update() {
+   const ev = allEvents(), y = month.getFullYear(), m = month.getMonth(), offset = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
+   let cells = ['L','M','M','J','V','S','D'].map(d => `<b>${d}</b>`).join('') + '<span></span>'.repeat(offset);
+   for (let i = 1; i <= n; i++) { const k = `${y}-${pad(m + 1)}-${pad(i)}`, c = ev.filter(x => x.date === k).length; cells += `<button type="button" class="day ${k === today() ? 'today' : ''} ${k === day ? 'sel' : ''}" data-act="pickDay" data-id="${k}">${i}<span class="dots">${'<i></i>'.repeat(Math.min(c, 3))}</span></button>`; }
+   put($('#c'), `<div class="row between" style="margin-bottom:12px">${ibtn('month', 'back', '-1', 'Mois précédent')}<h3 style="margin:0;text-transform:capitalize">${month.toLocaleDateString('fr-FR', {month:'long', year:'numeric'})}</h3>${ibtn('month', 'next', '1', 'Mois suivant')}</div><div class="cal">${cells}</div>`);
+   put($('#d'), `<div class="row between"><h3>${fDate(day)}</h3>${btn('newEvent', icon('plus') + 'Ajouter', '', 'sm')}</div>${ev.filter(x => x.date === day).map(eventRow).join('') || '<p class="muted">Rien ce jour-là.</p>'}`);
+   put($('#b'), ev.filter(x => x.date >= today()).slice(0, 30).map(eventRow).join('') || empty('cal', 'Aucun événement à venir.'));
+ }},
+
+ notes: { title:'Notes et listes', shell: () => `<div class="tools">${search('nq', 'Rechercher…')}${btn('newNote', icon('plus') + 'Note commune')}${btn('newMyNote', icon('plus') + 'Note personnelle', '', 'ghost')}${btn('newList', icon('plus') + 'Liste', '', 'ghost')}</div><div id="b"></div>`, update() {
+   const q = norm(val('nq')), ok = x => norm(x.title + (x.body || '') + (x.items || []).map(i => i.text).join(' ')).includes(q);
+   const card = (n, mine) => `<div class="card hov"><h3>${e(n.title)}</h3><p class="txt">${e(n.body)}</p><p class="muted" style="margin:10px 0">Créée le ${fDate(n.createdAt)}${mine ? '' : ` par ${e(nameOf(n.createdBy))}<br>Modifiée par ${e(nameOf(n.editedBy))} le ${fTime(n.updatedAt)}`}</p><div class="row">${ibtn(mine ? 'editMyNote' : 'editNote', 'edit', n.id, 'Modifier')}${ibtn(mine ? 'delMyNote' : 'delNote', 'trash', n.id, 'Supprimer')}${!mine && n.history?.length ? btn('noteHist', 'Historique', n.id, 'ghost sm') : ''}</div></div>`;
+   const list = l => `<div class="card hov"><div class="row between"><h3>${e(l.title)}</h3><span class="chip">${LKIND[l.kind]}</span></div>
+    ${(l.items || []).map(i => `<div class="item"><input type="checkbox" data-change="check" data-id="${l.id}" data-item="${i.id}" ${i.done ? 'checked' : ''} aria-label="Cocher"><div class="sp"><span class="${i.done ? 'done-t' : ''}">${e(i.text)}</span><div class="muted">${e(nameOf(i.by))} · ${fTime(i.at)}</div></div>${ibtn('delItem', 'trash', l.id, 'Retirer', `data-item="${i.id}"`)}</div>`).join('') || '<p class="muted">Liste vide.</p>'}
+    <div class="row"><input class="in sp" id="li_${l.id}" maxlength="200" placeholder="Ajouter un élément" data-enter="${l.id}">${ibtn('addItem', 'plus', l.id, 'Ajouter')}</div>
+    <div class="row between" style="margin-top:10px"><span class="muted">Créée le ${fDate(l.createdAt)} · modifiée par ${e(nameOf(l.editedBy))}</span>${ibtn('delList', 'trash', l.id, 'Supprimer la liste')}</div></div>`;
+   put($('#b'), `<p class="sec">Listes partagées</p><div class="grid">${S.lists.filter(ok).map(list).join('') || empty('check', 'Aucune liste.')}</div><p class="sec">Notes communes</p><div class="grid">${S.notes.filter(ok).map(n => card(n)).join('') || empty('note', 'Aucune note commune.')}</div><p class="sec">Mes notes personnelles (visibles par vous seul)</p><div class="grid">${S.myNotes.filter(ok).map(n => card(n, true)).join('') || empty('note', 'Aucune note personnelle.')}</div>`);
+ }},
+
+ historique: { title:'Historique', shell: () => `<div class="tools">${search('hq', 'Rechercher…')}${sel('hu', {'':'Tous les membres', ...memberOpts()})}${sel('ht', {'':'Toutes les actions', project:'Projets', objective:'Objectifs', task:'Tâches', finance:'Finances', note:'Notes et listes', event:'Événements', delete:'Suppressions', user:'Compte'})}${sel('hp', projOpts('Tous les projets'))}<input type="date" class="in" id="hd" aria-label="Date"></div><div class="card" id="b"></div>`, update() {
+   refill('hp', projOpts('Tous les projets')); refill('hu', {'':'Tous les membres', ...memberOpts()});
+   const list = S.activities.filter(a => norm(a.text).includes(norm(val('hq'))) && (!val('hu') || a.userId === val('hu')) && (!val('ht') || a.type === val('ht')) && (!val('hp') || a.projectId === val('hp')) && (!val('hd') || ymd(toDate(a.createdAt)) === val('hd')));
+   put($('#b'), (list.map(actRow).join('') || empty('clock', 'Aucune activité.')) + (S.activities.length >= actLimit ? btn('moreAct', 'Charger plus', '', 'ghost wide') : ''));
+ }},
+
+ profil: { title:'Mon profil', shell: () => `<div class="grid two" id="b"></div>`, update() {
+   const me = S.members[uid()] || {}, owner = S.ws?.memberIds[0] === uid(), other = partner();
+   put($('#b'), `<div class="card"><div class="row">${avatar(uid())}<div><h3 style="margin:0">${e(me.name)}</h3><span class="muted">${e(S.user.email)}</span></div></div><p class="muted" style="margin:12px 0">${e(me.phone || '')}<br><span class="txt">${e(me.bio || '')}</span></p><div class="row">${btn('editProfile', icon('edit') + 'Modifier')}${btn('password', 'Mot de passe', '', 'ghost')}</div></div>
+   <div class="card"><h3>Espace privé (2 personnes)</h3>${other ? `<div class="item">${avatar(other)}<div><b>${e(nameOf(other))}</b><div class="muted">${e(S.members[other]?.email)} · ${e(S.members[other]?.phone || '')}</div></div></div><p class="muted">L’espace est complet : aucun autre compte ne peut le rejoindre.</p>` : owner ? `<p class="muted">Indiquez l’email de votre partenaire. Seul ce compte, avec email vérifié, pourra rejoindre.</p>${S.ws?.inviteEmail ? `<p class="note-box">Invitation en attente : <b>${e(S.ws.inviteEmail)}</b></p>` : ''}<div class="row">${btn('invite', 'Inviter')}${S.ws?.inviteEmail ? btn('share', 'Copier le lien', '', 'ghost') : ''}</div>` : '<p class="muted">En attente.</p>'}</div>
+   <div class="card"><h3>Préférences</h3><div class="row">${btn('theme', 'Thème clair / sombre', '', 'ghost')}${window.Notification ? btn('allowNotif', 'Activer les notifications', '', 'ghost') : ''}${btn('logout', icon('out') + 'Se déconnecter', '', 'danger')}</div></div>`);
+ }}
+};
+
+/* ---------- Navigation ---------- */
+const NAV = [['dashboard','home','Accueil'],['projets','folder','Projets'],['taches','check','Tâches'],['messages','chat','Messages'],['objectifs','target','Objectifs'],['finances','wallet','Finances'],['stats','chart','Statistiques'],['calendrier','cal','Calendrier'],['notes','note','Notes et listes'],['historique','clock','Historique'],['profil','user','Profil']];
+const route = () => { const [p, id] = location.hash.slice(1).split('/'); return {page: PAGES[p] ? p : 'dashboard', id}; };
+function navHtml(list, cur) {
+  const unread = sum(S.conversations, c => c.unread?.[uid()]);
+  return list.map(([k, ic, l]) => `<a class="nav ${cur === k || (k === 'projets' && cur === 'projet') ? 'on' : ''}" href="#${k}">${icon(ic)}<span>${l}</span>${k === 'messages' && unread ? `<span class="badge">${unread}</span>` : ''}</a>`).join('');
+}
+function chrome() {
+  const {page} = route(), n = S.notifs.filter(x => !x.read).length;
+  put($('#side'), `<div class="brand"><span class="logo">${icon('chat')}</span>StyChat</div>` + navHtml(NAV, page));
+  put($('#bottom'), navHtml(NAV.slice(0, 4), page) + `<button type="button" class="nav ${NAV.slice(4).some(x => x[0] === page) ? 'on' : ''}" data-act="more">${icon('menu')}<span>Plus</span></button>`);
+  $('[data-act=notifs]').innerHTML = icon('bell') + (n ? `<span class="badge">${n}</span>` : '');
+  $('header [data-act=theme]').innerHTML = icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon');
+  $('#me').textContent = initials(uid());
+}
+let pending = 0, enterTimer;
+function schedule() { if (!pending) pending = requestAnimationFrame(() => { pending = 0; render(); }); }
+function render() {
+  if (!S.user || $('#app').hidden || !S.ws) return;
+  const {page, id} = route(); chrome(); PAGES[page].update(id);
+}
+function go() {
+  if (!S.user || $('#app').hidden) return;
+  const {page, id} = route(), el = $('#page');
+  if (page !== 'messages') { msgUnsub?.(); msgUnsub = null; msgConv = null; }
+  $('#modals').innerHTML = '';
+  $('#title').textContent = PAGES[page].title;
+  el.innerHTML = PAGES[page].shell(id);
+  el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
+  clearTimeout(enterTimer); enterTimer = setTimeout(() => el.classList.remove('enter'), 900);
+  window.scrollTo(0, 0); PAGES[page].init?.(id); if (S.ws) render();
+}
+
+/* ---------- Messagerie ---------- */
+function openConv(id) {
+  msgUnsub?.(); msgConv = id; F.conv = id; S.messages = []; delete $('#msgs')?.dataset.seen;
+  msgUnsub = onSnapshot(query(col('conversations', id, 'messages'), orderBy('createdAt', 'desc'), limit(msgLimit)), {includeMetadataChanges:true}, s => {
+    S.messages = s.docs.map(d => ({id:d.id, pending:d.metadata.hasPendingWrites, ...d.data({serverTimestamps:'estimate'})})).reverse(); schedule();
+  }, fail);
+}
+function markRead() {
+  const c = S.conversations.find(x => x.id === msgConv);
+  if (!c || document.hidden || !navigator.onLine) return;
+  if (F.showList && innerWidth <= 860) return;
+  const last = [...S.messages].reverse().find(m => m.senderId !== uid()), mine = toDate(c.lastRead?.[uid()]);
+  if (!c.unread?.[uid()] && (!last || (mine && mine >= toDate(last.createdAt)))) return;
+  if (S.marking) return;
+  S.marking = true;
+  updateDoc(ref('conversations', c.id), {[`unread.${uid()}`]:0, [`lastRead.${uid()}`]:serverTimestamp()}).catch(fail).finally(() => S.marking = false);
+}
+function sendMessage() {
+  const input = $('#mtext'), text = input.value.trim(), conv = msgConv;
+  if (!text || !conv) return;
+  busy($('#send .btn'), async () => {
+    const b = writeBatch(db);
+    b.set(doc(col('conversations', conv, 'messages')), {senderId:uid(), text, createdAt:serverTimestamp()});
+    b.update(ref('conversations', conv), {lastText:text.slice(0, 80), lastAt:serverTimestamp(), lastSender:uid(), ...(partner() ? {[`unread.${partner()}`]:increment(1)} : {})});
+    input.value = ''; input.focus();
+    try { await b.commit(); } catch (x) { input.value = text; throw x; }
+  });
+}
+async function addComment(coll, id, input, button) {
+  const text = input.value.trim(); if (!text) return;
+  await busy(button, async () => {
+    const x = S[coll].find(a => a.id === id), b = writeBatch(db);
+    b.update(ref(coll, id), {comments:arrayUnion({uid:uid(), text, at:Date.now()}), updatedAt:serverTimestamp()});
+    notifyInto(b, `Nouveau commentaire sur « ${x.name || x.title} »`, coll === 'projects' ? 'projet/' + id : 'taches');
+    await b.commit(); input.value = '';
+  });
+}
+
+/* ---------- Formulaires métier ---------- */
+const by = (key, id) => S[key].find(x => x.id === id);
+function projectForm(p) {
+  formModal(p ? 'Modifier le projet' : 'Nouveau projet', [['name','Nom','text',{req:1,max:120}], ['description','Description','textarea'], ['startDate','Date de début','date',{def:today()}], ['dueDate','Date limite','date'], ['budget','Budget prévisionnel (Ar)','number'],
+    ['status','Statut','select',{opts:PSTAT,def:'active'}], ['priority','Priorité','select',{opts:PRIO,def:'medium'}], ['ownerUid','Responsable','select',{opts:memberOpts(),def:uid()}], ['memberIds','Membres participants','checks',{opts:memberOpts(),req:1,def:S.ws.memberIds}], ['progress','Progression manuelle % (si aucun objectif ni tâche)','number',{maxv:100}]],
+    p || {}, async d => {
+      d.progress = Math.min(d.progress, 100);
+      if (!p) Object.assign(d, {comments:[], archived:false}); else if (d.status !== 'done') d.archived = false;
+      const id = await save('projects', p?.id, d, ['project', `${p ? 'Modification' : 'Création'} du projet « ${d.name} »`], [`Projet ${p ? 'modifié' : 'créé'} : ${d.name}`, 'projets']);
+      if (!p) location.hash = 'projet/' + id;
+    });
+}
+function objectiveForm(o, projectId = '') {
+  if (!S.projects.length) return toast('Créez d’abord un projet.', 'bad');
+  formModal(o ? 'Modifier l’objectif' : 'Nouvel objectif', [['projectId','Projet','select',{opts:projOpts('Choisir…'),req:1,def:projectId}], ['title','Titre','text',{req:1,max:150}], ['description','Description','textarea'], ['dueDate','Date limite','date'], ['budget','Budget prévu (Ar)','number'], ['assignee','Responsable','select',{opts:memberOpts(),def:uid()}], ['status','Statut','select',{opts:OSTAT,def:'todo'}], ['progress','Avancement (%)','number',{maxv:100}]],
+    o || {}, async d => {
+      const done = d.status === 'done'; d.progress = done ? 100 : Math.min(d.progress, 100); d.doneAt = done ? (o?.doneAt || today()) : '';
+      await save('objectives', o?.id, d, ['objective', done && o?.status !== 'done' ? `Objectif terminé : ${d.title}` : `${o ? 'Modification' : 'Création'} de l’objectif « ${d.title} »`], d.assignee !== uid() ? [`Objectif pour vous : ${d.title}`, 'objectifs'] : null);
+    });
+}
+function taskForm(t, projectId = '') {
+  formModal(t ? 'Modifier la tâche' : 'Nouvelle tâche', [['title','Nom','text',{req:1,max:150}], ['description','Description','textarea'], ['projectId','Projet associé','select',{opts:projOpts(),def:projectId}], ['assignee','Responsable','select',{opts:memberOpts(),def:uid()}], ['dueDate','Date limite','date'], ['priority','Priorité','select',{opts:PRIO,def:'medium'}], ['status','Statut','select',{opts:TSTAT,def:'todo'}]],
+    t || {}, async d => {
+      d.doneAt = d.status === 'done' ? (t?.doneAt || today()) : ''; if (!t) d.comments = [];
+      await save('tasks', t?.id, d, ['task', d.status === 'done' && t?.status !== 'done' ? `Tâche terminée : ${d.title}` : `${t ? 'Modification' : 'Ajout'} de la tâche « ${d.title} »`], d.assignee !== uid() ? [`Tâche attribuée : ${d.title}`, 'taches'] : null);
+    });
+}
+function txForm(t) {
+  formModal(t ? 'Modifier l’opération' : 'Nouvelle opération', [['type','Type','select',{opts:TXT,def:'expense'}], ['amount','Montant (Ar)','number',{req:1,min:1}], ['category','Catégorie','select',{opts:Object.fromEntries(CATS.map(c => [c, c])),def:'Autre'}], ['description','Description','text',{req:1,max:200}], ['date','Date','date',{req:1,def:today()}], ['assignee','Responsable','select',{opts:memberOpts(),def:uid()}], ['projectId','Projet associé','select',{opts:projOpts()}]],
+    t || {}, async d => {
+      if (d.amount <= 0) throw new Error('Le montant doit être supérieur à zéro.');
+      const label = `${TXT[d.type]} ${ar(d.amount)} — ${d.description}`;
+      await save('transactions', t?.id, d, ['finance', `${t ? 'Modification' : 'Enregistrement'} : ${label}`], [label, 'finances']);
+    });
+}
+function eventForm(x) {
+  formModal(x ? 'Modifier' : 'Nouvel événement', [['title','Titre','text',{req:1,max:150}], ['type','Type','select',{opts:ETYPE,def:'rdv'}], ['date','Date','date',{req:1,def:day}], ['time','Heure','time'], ['remind','Me prévenir','select',{opts:{'0':'À l’heure','10':'10 minutes avant','60':'1 heure avant','1440':'1 jour avant','-1':'Pas de rappel'},def:'60'}], ['projectId','Projet','select',{opts:projOpts()}], ['description','Description','textarea']],
+    x || {}, async d => { d.remind = Number(d.remind); await save('events', x?.id, d, ['event', `${x ? 'Modification' : 'Ajout'} de « ${d.title} » au calendrier`], [`Calendrier : ${d.title} (${fDate(d.date)})`, 'calendrier']); });
+}
+function noteForm(n, mine) {
+  const opened = n && toDate(n.updatedAt)?.getTime();
+  formModal(n ? 'Modifier la note' : mine ? 'Note personnelle' : 'Note commune', [['title','Titre','text',{req:1,max:150}], ['body','Contenu','textarea',{max:20000}]], n || {}, async d => {
+    if (mine) {
+      const r = n ? doc(db, 'users', uid(), 'notes', n.id) : doc(collection(db, 'users', uid(), 'notes'));
+      await setDoc(r, {...d, createdAt:n?.createdAt || serverTimestamp(), updatedAt:serverTimestamp()}); toast('Enregistré', 'ok'); return;
+    }
+    const cur = n && by('notes', n.id);
+    if (cur && toDate(cur.updatedAt)?.getTime() !== opened && !await confirmBox('Cette note a été modifiée entre-temps. Écraser avec votre version ?', 'Écraser')) throw new Error('Enregistrement annulé.');
+    d.editedBy = uid(); d.history = [...(cur?.history || []), {uid:uid(), at:Date.now()}].slice(-20);
+    await save('notes', n?.id, d, ['note', `Note ${n ? 'modifiée' : 'créée'} : ${d.title}`], [`Note ${n ? 'modifiée' : 'ajoutée'} : ${d.title}`, 'notes']);
+  });
+}
+/* Transaction Firestore : deux personnes peuvent modifier la même liste */
+async function editList(id, change) {
+  await runTransaction(db, async tr => {
+    const r = ref('shared_lists', id), s = await tr.get(r);
+    if (!s.exists()) throw new Error('Liste supprimée.');
+    tr.update(r, {items:change(s.data().items || []), editedBy:uid(), updatedAt:serverTimestamp()});
+  });
+}
+function addItem(id, button) {
+  const i = $('#li_' + id), text = i.value.trim(); if (!text) return;
+  busy(button, async () => { await editList(id, a => [...a, {id:Date.now().toString(36) + Math.random().toString(36).slice(2, 8), text, done:false, by:uid(), at:Date.now()}]); if ($('#li_' + id)) $('#li_' + id).value = ''; });
+}
+
+/* ---------- Actions ---------- */
+function toggle(key, id, type, word) {
+  const x = by(key, id), done = x.status !== 'done';
+  busy(null, () => save(key, id, {status:done ? 'done' : 'todo', doneAt:done ? today() : '', ...(key === 'objectives' ? {progress:done ? 100 : 0} : {})}, [type, `${word} ${done ? 'terminé(e)' : 'rouvert(e)'} : ${x.title}`, x.projectId], done ? [`${word} terminé(e) : ${x.title}`, key === 'tasks' ? 'taches' : 'objectifs'] : null));
+}
+function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem('sty-theme', t); } catch {} }
+let savedTheme; try { savedTheme = localStorage.getItem('sty-theme'); } catch {}
+setTheme(savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+
+const ACT = {
+ tab: id => { authTab = id; authView(); },
+ verified: (id, el) => busy(el, async () => { await S.user.reload(); if (!auth.currentUser.emailVerified) throw new Error('Email pas encore vérifié.'); await auth.currentUser.getIdToken(true); S.user = auth.currentUser; await enter(); }),
+ resend: (id, el) => busy(el, async () => { await sendEmailVerification(S.user); toast('Lien renvoyé', 'ok'); }),
+ retry: () => enter(),
+ logout: async () => { if (await confirmBox('Se déconnecter ?', 'Déconnexion')) { stop(); await signOut(auth).catch(fail); } },
+ theme: () => { setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); schedule(); },
+ more: () => modal(`<h3>Menu</h3>${NAV.slice(4).map(([k, ic, l]) => `<a class="item" href="#${k}" data-close>${icon(ic)}<b>${l}</b></a>`).join('')}`),
+ notifs: () => {
+   const l = [...S.notifs].sort((a, b) => toDate(b.createdAt) - toDate(a.createdAt)).slice(0, 40);
+   modal(`<h3>Notifications</h3>${l.map(n => `<a class="item" href="#${e(n.link)}" data-close><div class="sp">${n.read ? '' : '<span class="chip">Nouveau</span> '}${e(n.text)}<div class="muted">${fTime(n.createdAt)}</div></div></a>`).join('') || '<p class="muted">Aucune notification.</p>'}<div class="row between" style="margin-top:12px">${btn('clearNotifs', 'Tout effacer', '', 'ghost')}<button class="btn" data-close>Fermer</button></div>`);
+   busy(null, async () => { const b = writeBatch(db); l.filter(n => !n.read).forEach(n => b.update(ref('notifications', n.id), {read:true})); await b.commit(); });
+ },
+ clearNotifs: (id, el) => busy(el, async () => { const b = writeBatch(db); S.notifs.forEach(n => b.delete(ref('notifications', n.id))); await b.commit(); $('#modals').innerHTML = ''; }),
+ newProject: () => projectForm(), editProject: id => projectForm(by('projects', id)),
+ archive: (id, el) => busy(el, () => { const p = by('projects', id); return save('projects', id, {archived:!p.archived}, ['project', `Projet ${p.archived ? 'désarchivé' : 'archivé'} : ${p.name}`]); }),
+ delProject: async id => {
+   const p = by('projects', id);
+   if (!await confirmBox(`Supprimer « ${p.name} » avec ses objectifs et tâches ? Les opérations financières sont conservées.`)) return;
+   await busy(null, async () => {
+     const refs = [...S.objectives.filter(x => x.projectId === id).map(x => ref('objectives', x.id)), ...S.tasks.filter(x => x.projectId === id).map(x => ref('tasks', x.id)), ref('projects', id)];
+     while (refs.length) { const b = writeBatch(db); refs.splice(0, 400).forEach(r => b.delete(r)); if (!refs.length) logInto(b, 'delete', `Suppression du projet « ${p.name} »`); await b.commit(); }
+     toast('Projet supprimé', 'ok'); location.hash = 'projets';
+   });
+ },
+ newObj: id => objectiveForm(null, id), editObj: id => objectiveForm(by('objectives', id)), delObj: id => remove('objectives', by('objectives', id), by('objectives', id).title), toggleObj: id => toggle('objectives', id, 'objective', 'Objectif'),
+ newTask: id => taskForm(null, id), editTask: id => taskForm(by('tasks', id)), delTask: id => remove('tasks', by('tasks', id), by('tasks', id).title), toggleTask: id => toggle('tasks', id, 'task', 'Tâche'),
+ comments: (id) => {
+   const t = by('tasks', id), m = modal(`<h3>${e(t.title)}</h3>${commentList(t.comments)}<form class="row" style="margin-top:12px"><input class="in sp" maxlength="1000" required placeholder="Votre commentaire…"><button class="btn">${icon('send')}</button></form><br><button class="btn ghost wide" data-close>Fermer</button>`);
+   $('form', m).onsubmit = async ev => { ev.preventDefault(); await addComment('tasks', id, $('input', m), $('form .btn', m)); if (!$('input', m).value) { m.remove(); ACT.comments(id); } };
+ },
+ newTx: () => txForm(), editTx: id => txForm(by('transactions', id)), delTx: id => remove('transactions', by('transactions', id), by('transactions', id).description),
+ newEvent: () => eventForm(), editEvent: id => eventForm(by('events', id)), delEvent: id => remove('events', by('events', id), by('events', id).title),
+ month: id => { month = new Date(month.getFullYear(), month.getMonth() + Number(id), 1); schedule(); },
+ pickDay: id => { day = id; schedule(); },
+ newNote: () => noteForm(), editNote: id => noteForm(by('notes', id)), delNote: id => remove('notes', by('notes', id), by('notes', id).title),
+ newMyNote: () => noteForm(null, true), editMyNote: id => noteForm(by('myNotes', id), true),
+ delMyNote: async id => { if (await confirmBox('Supprimer cette note personnelle ?')) busy(null, () => deleteDoc(doc(db, 'users', uid(), 'notes', id))); },
+ noteHist: id => modal(`<h3>Modifications</h3>${[...by('notes', id).history].reverse().map(h => `<div class="item">${avatar(h.uid)}<div>${e(nameOf(h.uid))}<div class="muted">${fTime(h.at)}</div></div></div>`).join('')}<button class="btn wide" data-close>Fermer</button>`),
+ newList: () => formModal('Nouvelle liste', [['title','Titre','text',{req:1,max:120}], ['kind','Type','select',{opts:LKIND,def:'todo'}]], {}, d => save('shared_lists', null, {...d, items:[], editedBy:uid()}, ['note', `Liste créée : ${d.title}`], [`Nouvelle liste : ${d.title}`, 'notes'])),
+ delList: id => remove('shared_lists', by('lists', id), by('lists', id).title),
+ addItem: (id, el) => addItem(id, el),
+ delItem: (id, el) => busy(el, () => editList(id, a => a.filter(i => i.id !== el.dataset.item))),
+ openConv: id => { F.showList = false; $('#cw').classList.remove('list'); openConv(id); schedule(); },
+ convList: () => { F.showList = !F.showList; $('#cw').classList.toggle('list', F.showList); schedule(); },
+ older: () => { msgLimit += 100; openConv(msgConv); },
+ newConv: () => formModal('Nouvelle conversation', [['title','Sujet','text',{req:1,max:80}]], {}, async d => {
+   const r = doc(col('conversations'));
+   await setDoc(r, {title:d.title, createdBy:uid(), createdAt:serverTimestamp(), lastText:'', lastAt:serverTimestamp(), lastSender:'', unread:{}, lastRead:{}});
+   ACT.openConv(r.id);
+ }),
+ moreAct: () => { actLimit += 300; watchActivities(); },
+ editProfile: () => { const me = S.members[uid()]; formModal('Mon profil', [['name','Nom','text',{req:1,max:60}], ['phone','Téléphone','tel',{max:30}], ['bio','À propos','textarea',{max:300}]], me, async d => {
+   await updateProfile(S.user, {displayName:d.name});
+   const b = writeBatch(db); b.update(ref('members', uid()), d); b.set(doc(db, 'users', uid()), {name:d.name, updatedAt:serverTimestamp()}, {merge:true}); logInto(b, 'user', `${d.name} a mis à jour son profil`); await b.commit(); toast('Profil mis à jour', 'ok');
+ }); },
+ password: () => formModal('Changer le mot de passe', [['old','Mot de passe actuel','password',{req:1}], ['next','Nouveau mot de passe (8 caractères min.)','password',{req:1}]], {}, async d => {
+   if (d.next.length < 8) throw new Error('8 caractères minimum.');
+   await reauthenticateWithCredential(S.user, EmailAuthProvider.credential(S.user.email, d.old)); await updatePassword(S.user, d.next); toast('Mot de passe modifié', 'ok');
+ }),
+ invite: () => formModal('Inviter mon partenaire', [['email','Son adresse email','email',{req:1}]], {}, async d => {
+   const email = d.email.toLowerCase();
+   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email === S.user.email.toLowerCase()) throw new Error('Entrez l’email d’une autre personne.');
+   await updateDoc(doc(db, 'workspaces', WS), {inviteEmail:email}); toast('Invitation enregistrée. Envoyez-lui le lien du site.', 'ok');
+ }),
+ share: () => navigator.clipboard.writeText(location.origin + location.pathname).then(() => toast('Lien copié', 'ok'), fail),
+ allowNotif: async () => toast(await Notification.requestPermission() === 'granted' ? 'Notifications autorisées' : 'Notifications refusées')
+};
+
+/* ---------- Écouteurs globaux ---------- */
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-act]');
+  if (el && ACT[el.dataset.act]) { ev.preventDefault(); ACT[el.dataset.act](el.dataset.id, el); }
+});
+document.addEventListener('pointerdown', ev => {
+  const b = ev.target.closest('.btn,.ib,.nav'); if (!b) return;
+  const r = b.getBoundingClientRect(), s = document.createElement('span'), d = Math.max(r.width, r.height);
+  s.className = 'ripple'; if (getComputedStyle(b).position === 'static') b.style.position = 'relative';
+  b.style.overflow = b.querySelector('.badge') ? '' : 'hidden';
+  Object.assign(s.style, {width:d + 'px', height:d + 'px', left:ev.clientX - r.left - d / 2 + 'px', top:ev.clientY - r.top - d / 2 + 'px'});
+  b.append(s); setTimeout(() => s.remove(), 600);
+});
+document.addEventListener('input', ev => { const t = ev.target; if (t.closest('.tools,.conv-list') && t.id) { F[t.id] = t.value; schedule(); } });
+document.addEventListener('change', ev => {
+  const t = ev.target, k = t.dataset.change;
+  if (k === 'taskStatus') { const x = by('tasks', t.dataset.id); busy(t, () => save('tasks', x.id, {status:t.value, doneAt:t.value === 'done' ? today() : ''}, ['task', t.value === 'done' ? `Tâche terminée : ${x.title}` : `Statut de « ${x.title} » : ${TSTAT[t.value]}`, x.projectId])); }
+  if (k === 'check') busy(t, () => editList(t.dataset.id, a => a.map(i => i.id === t.dataset.item ? {...i, done:t.checked, by:uid(), at:Date.now()} : i))).then(ok => { if (!ok) t.checked = !t.checked; });
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Enter' && ev.target.dataset.enter) addItem(ev.target.dataset.enter);
+  if (ev.key === 'Escape') $('#modals').lastElementChild?.remove();
+});
+addEventListener('hashchange', go);
+addEventListener('online', () => { $('#offline').hidden = true; schedule(); });
+addEventListener('offline', () => $('#offline').hidden = false);
+$('#offline').hidden = navigator.onLine;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
+
+/* Rappels : vérifiés toutes les 30 s tant que l'application est ouverte */
+setInterval(() => {
+  if (!S.user) return;
+  for (const x of S.events) {
+    if (x.remind < 0) continue;
+    const at = new Date(`${x.date}T${x.time || '08:00'}`).getTime(), now = Date.now(), key = `sty-r-${x.id}-${x.date}-${x.time}`;
+    let seen; try { seen = localStorage.getItem(key); } catch {}
+    if (!seen && now >= at - x.remind * 60000 && now < at + 3600000) {
+      try { localStorage.setItem(key, '1'); } catch {}
+      toast(`Rappel : ${x.title} — ${fDate(x.date)} ${x.time || ''}`); browserNotify(`Rappel : ${x.title}`);
+    }
+  }
+}, 30000);
+
+/* ---------- Démarrage ---------- */
+if (!configured) authView();
+else onAuthStateChanged(auth, user => {
+  S.user = user;
+  if (!user) { stop(); S.ws = null; S.members = {}; $('#modals').innerHTML = ''; $('#app').hidden = true; $('#auth').hidden = false; authView(); return; }
+  if (!user.emailVerified) return verifyView();
+  enter();
+});
+</script>
+</body>
+</html>
