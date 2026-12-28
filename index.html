@@ -136,10 +136,7 @@ header h2{font-size:24px;font-weight:800;letter-spacing:-.6px;flex:1;min-width:0
 .dots{display:flex;gap:3px;height:6px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--sky)}
 
 /* Messagerie */
-.chat-wrap{display:grid;grid-template-columns:280px 1fr;gap:15px;height:calc(100dvh - 130px)}
-.conv-list{overflow-y:auto}
-.conv{cursor:pointer;width:100%;text-align:left}
-.conv.on{border-color:var(--blue);background:var(--soft)}
+.chat-wrap{display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr);height:calc(100dvh - 215px);min-height:320px}
 .chat{display:flex;flex-direction:column;padding:0;overflow:hidden}
 .chat-h{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:9px;align-items:center;box-shadow:var(--sh-1);z-index:1}
 #msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--card-2)}
@@ -194,10 +191,7 @@ header h2{font-size:24px;font-weight:800;letter-spacing:-.6px;flex:1;min-width:0
  #bottom .badge{position:absolute;top:0;right:12%;margin:0}
  .kpis{grid-template-columns:repeat(2,1fr)}
  .grid{grid-template-columns:1fr}
- .chat-wrap{grid-template-columns:1fr;height:calc(100dvh - 165px)}
- .chat-wrap .conv-list{display:none}
- .chat-wrap.list .conv-list{display:block}
- .chat-wrap.list .chat{display:none}
+ .chat-wrap{height:calc(100dvh - 245px)}
  .veil{place-items:end center;padding:0}
  .modal{border-radius:26px 26px 0 0;max-height:92dvh}
 }
@@ -237,7 +231,7 @@ setTimeout(function(){if(!window.__styReady)document.getElementById('authBody').
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getAuth, onAuthStateChanged, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp, writeBatch, arrayUnion, increment, runTransaction } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 /* ============================================================
@@ -294,12 +288,15 @@ function toast(msg, type = '') {
   $('#toasts').append(t); setTimeout(() => t.remove(), 4200);
 }
 const ERRORS = {
- 'auth/invalid-credential':'Email ou mot de passe incorrect.', 'auth/email-already-in-use':'Cet email possède déjà un compte.', 'auth/weak-password':'Mot de passe trop faible (6 caractères minimum).',
- 'auth/invalid-email':'Adresse email invalide.', 'auth/too-many-requests':'Trop de tentatives. Réessayez plus tard.', 'auth/network-request-failed':'Problème de connexion Internet.',
- 'auth/user-disabled':'Ce compte est désactivé.', 'auth/requires-recent-login':'Reconnectez-vous puis réessayez.', 'auth/operation-not-allowed':'Activez la connexion Email/Mot de passe dans Firebase.',
+ 'auth/invalid-email':'Adresse email invalide, ou différente de celle qui a reçu le lien.', 'auth/too-many-requests':'Trop de tentatives. Réessayez plus tard.',
+ 'auth/network-request-failed':'Problème de connexion Internet.', 'auth/user-disabled':'Ce compte est désactivé.',
+ 'auth/expired-action-code':'Ce lien a expiré. Demandez-en un nouveau.', 'auth/invalid-action-code':'Ce lien a déjà servi ou est incomplet. Demandez-en un nouveau.',
+ 'auth/quota-exceeded':'Limite d’emails du jour atteinte. Réessayez demain.', 'auth/operation-not-allowed':'Activez « Lien envoyé par e-mail » dans Firebase Authentication.',
+ 'auth/unauthorized-continue-uri':'Ajoutez ce domaine dans Authentication > Paramètres > Domaines autorisés.', 'auth/unauthorized-domain':'Ajoutez ce domaine dans Authentication > Paramètres > Domaines autorisés.',
+ 'auth/configuration-not-found':'Firebase Authentication n’est pas encore activée.',
  'permission-denied':'Accès refusé par les règles de sécurité.', 'unavailable':'Service indisponible, vérifiez votre connexion.', 'resource-exhausted':'Quota Firebase atteint pour aujourd’hui.'
 };
-const errText = x => ERRORS[x?.code] || x?.message || 'Une erreur est survenue.';
+const errText = x => x?.code ? `${ERRORS[x.code] || x.message} (${x.code})` : x?.message || 'Une erreur est survenue.';
 const fail = x => { console.error(x); toast(errText(x), 'bad'); };
 const needNet = () => { if (!navigator.onLine) throw new Error('Vous êtes hors ligne : rien n’a été enregistré.'); };
 async function busy(el, fn) {
@@ -367,7 +364,7 @@ const PRIO = {low:'Basse', medium:'Moyenne', high:'Haute'};
 const TXT = {contribution:'Contribution', income:'Revenu', expense:'Dépense'};
 const CATS = ['Matériel','Transport','Communication','Alimentation','Loyer','Services','Salaires','Marketing','Contribution','Vente','Autre'];
 const ETYPE = {rdv:'Rendez-vous', event:'Événement partagé', reminder:'Rappel'};
-const LKIND = {todo:'À faire', shopping:'Achats', needs:'Besoins', ideas:'Idées'};
+const LKIND = {todo:'À faire', shopping:'Achats', needs:'Besoins', ideas:'Idées de projets'};
 
 const late = x => x.dueDate && x.dueDate < today() && !['done','cancelled'].includes(x.status);
 const stat = (x, map) => late(x) || x.status === 'late' ? `<span class="chip bad">En retard</span>` : `<span class="chip ${x.status === 'done' ? 'ok' : x.status === 'cancelled' ? 'grey' : ['doing','active'].includes(x.status) ? 'warn' : ''}">${map[x.status] || ''}</span>`;
@@ -414,61 +411,86 @@ async function remove(coll, x, label) {
   });
 }
 
-/* ---------- Authentification ---------- */
-let authTab = 'login';
+/* ---------- Authentification par lien email (sans mot de passe) ---------- */
+/* Empreintes SHA-256 des deux seules adresses : elles n'apparaissent pas en clair dans le fichier.
+   La vraie protection est dans les règles Firestore. */
+const ALLOWED = {
+  '9a98a3682d729b7c9ef302359cb0d13562e3590f1ab670888fb1045fa23b432f': 'Styveen',
+  '3c135c7ff14f9d720dbc6d7d1068a40ed9945b4a74cbb84034ba56a1b46a42ea': 'Love'
+};
+async function allowedName(email) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.trim().toLowerCase()));
+  return ALLOWED[[...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('')] || null;
+}
+const EKEY = 'sty-email';
+const stored = () => { try { return localStorage.getItem(EKEY) || ''; } catch { return ''; } };
+const webPage = /^https?:$/.test(location.protocol);
+let pendingLink = configured && webPage && isSignInWithEmailLink(auth, location.href) ? location.href : '';
+let authError = '';
+
 function authView() {
   const box = $('#authBody');
-  if (!configured) { box.innerHTML = `<div class="note-box"><b>Configuration requise.</b><br>Ouvrez <code>index.html</code>, cherchez « COLLEZ ICI » et remplacez les valeurs par votre <code>firebaseConfig</code>. Suivez le guide fourni.</div>`; return; }
-  const reg = authTab === 'register', reset = authTab === 'reset';
-  box.innerHTML = `${reset ? '<h3>Mot de passe oublié</h3><br>' : `<div class="tabs"><button type="button" data-act="tab" data-id="login" class="${reg ? '' : 'on'}">Connexion</button><button type="button" data-act="tab" data-id="register" class="${reg ? 'on' : ''}">Inscription</button></div>`}
-  <form id="authForm">
-   ${reg ? '<label class="f">Nom<input name="name" required maxlength="60" autocomplete="name"></label>' : ''}
-   <label class="f">Email<input name="email" type="email" required autocomplete="email"></label>
-   ${reset ? '' : `<label class="f">Mot de passe<input name="password" type="password" required minlength="6" autocomplete="${reg ? 'new-password' : 'current-password'}"></label>`}
-   <button class="btn wide">${reset ? 'Envoyer le lien' : reg ? 'Créer mon compte' : 'Se connecter'}</button>
-  </form>
-  <p style="text-align:center;margin-top:14px"><a href="#" data-act="tab" data-id="${reset ? 'login' : 'reset'}">${reset ? 'Retour à la connexion' : 'Mot de passe oublié ?'}</a></p>`;
+  if (!webPage) { box.innerHTML = '<p class="note-box">Ouvrez le <b>lien du site publié</b> (https://…) dans Chrome, et non le fichier depuis le téléphone.</p>'; return; }
+  const err = authError ? `<p class="err">${e(authError)}</p>` : '';
+  box.innerHTML = `${err}<form id="authForm">
+   <label class="f">Votre adresse email<input name="email" type="email" required autocomplete="email" value="${e(stored())}"></label>
+   <button class="btn wide">${pendingLink ? 'Confirmer et entrer' : 'Accéder à StyChat'}</button></form>
+   <p class="muted" style="text-align:center;margin-top:12px">${pendingLink ? 'Confirmez l’adresse qui a reçu le lien.' : 'Aucun mot de passe : vous recevrez un lien sécurisé par email.'}</p>
+   ${pendingLink ? '' : `<details style="margin-top:12px"><summary class="muted">J’ai reçu le lien mais il s’ouvre ailleurs</summary><form id="linkForm" style="margin-top:10px"><label class="f">Collez ici le lien copié depuis l’email<textarea name="link" required></textarea></label><button class="btn ghost wide">Se connecter avec ce lien</button></form></details>`}`;
   $('#authForm').onsubmit = ev => {
     ev.preventDefault();
-    const f = Object.fromEntries(new FormData(ev.target));
+    const email = String(new FormData(ev.target).get('email')).trim().toLowerCase();
     busy($('#authForm .btn'), async () => {
-      if (reset) { await sendPasswordResetEmail(auth, f.email.trim()); toast('Si ce compte existe, un email a été envoyé.', 'ok'); }
-      else if (reg) {
-        if (!f.name.trim()) throw new Error('Le nom est obligatoire.');
-        S.pendingName = f.name.trim();
-        const c = await createUserWithEmailAndPassword(auth, f.email.trim(), f.password);
-        await updateProfile(c.user, {displayName:S.pendingName});
-        await sendEmailVerification(c.user);
-      } else await signInWithEmailAndPassword(auth, f.email.trim(), f.password);
+      if (!await allowedName(email)) throw new Error('Cette adresse n’est pas autorisée.');
+      if (pendingLink) return finishLink(email, pendingLink);
+      await sendSignInLinkToEmail(auth, email, {url:location.origin + location.pathname, handleCodeInApp:true});
+      try { localStorage.setItem(EKEY, email); } catch {}
+      authError = '';
+      box.innerHTML = `<p class="note-box">Lien envoyé à <b>${e(email)}</b>. Ouvrez-le sur cet appareil (vérifiez les spams).</p>${btn('back', 'Retour', '', 'ghost wide')}`;
+    });
+  };
+  const lf = $('#linkForm');
+  if (lf) lf.onsubmit = ev => {
+    ev.preventDefault();
+    const link = String(new FormData(lf).get('link')).trim(), email = $('#authForm input').value.trim().toLowerCase();
+    busy($('#linkForm .btn'), async () => {
+      if (!await allowedName(email)) throw new Error('Saisissez d’abord votre adresse autorisée.');
+      if (!isSignInWithEmailLink(auth, link)) throw new Error('Ce lien de connexion n’est pas reconnu.');
+      await finishLink(email, link);
     });
   };
 }
-function gate(html) { $('#app').hidden = true; $('#auth').hidden = false; $('#authBody').innerHTML = html; }
-function verifyView() {
-  gate(`<p class="note-box">Un lien de vérification a été envoyé à <b>${e(S.user.email)}</b>. Ouvrez-le (vérifiez les spams) puis revenez ici.</p>
-  ${btn('verified', 'J’ai vérifié mon email', '', 'wide')}<br><br>${btn('resend', 'Renvoyer le lien', '', 'ghost wide')}<br><br>${btn('logout', 'Se déconnecter', '', 'ghost wide')}`);
+async function finishLink(email, link) {
+  try {
+    await signInWithEmailLink(auth, email, link);
+    authError = '';
+    try { localStorage.setItem(EKEY, email); } catch {}
+  } catch (x) {
+    if (x.code === 'auth/invalid-email') throw x;
+    authError = errText(x); pendingLink = ''; history.replaceState(null, '', location.pathname); authView(); return;
+  }
+  pendingLink = ''; history.replaceState(null, '', location.pathname);
 }
+function gate(html) { $('#app').hidden = true; $('#auth').hidden = false; $('#authBody').innerHTML = html; }
 
 /* ---------- Entrée dans l'espace privé ---------- */
 async function enter() {
   gate('<div class="skel"></div><p class="muted" style="text-align:center">Ouverture de votre espace…</p>');
-  const u = S.user, wsRef = doc(db, 'workspaces', WS), email = u.email.toLowerCase();
+  const u = S.user, wsRef = doc(db, 'workspaces', WS), email = (u.email || '').toLowerCase();
   try {
-    await u.getIdToken(true); // jeton à jour (email vérifié) pour les règles
-    await setDoc(doc(db, 'users', u.uid), {name:(u.displayName || S.pendingName || email).slice(0, 60), email, updatedAt:serverTimestamp()}, {merge:true});
-    let snap = await getDoc(wsRef);
-    if (!snap.exists()) await setDoc(wsRef, {memberIds:[u.uid], inviteEmail:'', createdAt:serverTimestamp()});
-    else {
-      const d = snap.data();
-      if (!d.memberIds.includes(u.uid)) await updateDoc(wsRef, {memberIds:[...d.memberIds, u.uid]});
-    }
+    const name = await allowedName(email);
+    if (!name) { authError = 'Cette adresse n’est pas autorisée.'; await signOut(auth); return; }
+    await u.getIdToken(true);
+    await setDoc(doc(db, 'users', u.uid), {name, email, updatedAt:serverTimestamp()}, {merge:true});
+    const snap = await getDoc(wsRef);
+    if (!snap.exists()) await setDoc(wsRef, {memberIds:[u.uid], createdAt:serverTimestamp()});
+    else if (!snap.data().memberIds.includes(u.uid)) await updateDoc(wsRef, {memberIds:[...snap.data().memberIds, u.uid]});
     const mRef = ref('members', u.uid), mine = await getDoc(mRef);
-    if (!mine.exists()) await setDoc(mRef, {name:(u.displayName || S.pendingName || email.split('@')[0]).slice(0, 60), email, phone:'', bio:''});
+    if (!mine.exists()) await setDoc(mRef, {name, email, phone:'', bio:''});
     subscribe();
   } catch (x) {
     console.error(x);
-    const denied = x.code === 'permission-denied';
-    gate(`<p class="note-box">${denied ? `L’adresse <b>${e(email)}</b> n’a pas accès à cet espace. Demandez au propriétaire de vous inviter depuis son profil. Si vous êtes le propriétaire, vérifiez l’email inscrit dans les règles Firestore.` : e(errText(x))}</p>${btn('retry', 'Réessayer', '', 'wide')}<br><br>${btn('logout', 'Se déconnecter', '', 'ghost wide')}`);
+    gate(`<p class="note-box">${e(errText(x))}<br>Vérifiez que les nouvelles règles Firestore sont publiées.</p>${btn('retry', 'Réessayer', '', 'wide')}<br><br>${btn('logout', 'Se déconnecter', '', 'ghost wide')}`);
   }
 }
 
@@ -490,7 +512,7 @@ function subscribe() {
   watchActivities();
   watch('conversations', col('conversations'), snap => {
     if (!snap.metadata.fromCache && !snap.docs.some(d => d.id === 'general'))
-      setDoc(ref('conversations', 'general'), {title:'Discussion générale', createdBy:uid(), createdAt:serverTimestamp(), lastText:'', lastAt:serverTimestamp(), lastSender:'', unread:{}, lastRead:{}}).catch(fail);
+      setDoc(ref('conversations', 'general'), {title:'Styveen & Love', createdBy:uid(), createdAt:serverTimestamp(), lastText:'', lastAt:serverTimestamp(), lastSender:'', unread:{}, lastRead:{}}).catch(fail);
     snap.docChanges().forEach(c => { const d = c.doc.data(); if (!first && c.type === 'modified' && !c.doc.metadata.hasPendingWrites && d.lastSender !== uid() && d.unread?.[uid()] && !(route().page === 'messages' && msgConv === c.doc.id) && d.lastText !== S.lastSeen) { S.lastSeen = d.lastText; toast(`${nameOf(d.lastSender)} : ${d.lastText}`); } });
     first = false;
   });
@@ -642,7 +664,7 @@ const PAGES = {
    const r = rates(), P = S.projects.slice(0, 12), ids = S.ws?.memberIds || [];
    const months = [...Array(6)].map((_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); return d; });
    const ml = months.map(d => d.toLocaleDateString('fr-FR', {month:'short', year:'2-digit'})), mk = months.map(d => ymd(d).slice(0, 7));
-   put($('#k'), kpi('chart', r.global + ' %', 'Réussite globale') + kpi('target', r.od, 'Objectifs réalisés') + kpi('target', r.o - r.od, 'Objectifs non réalisés'));
+   put($('#k'), kpi('chart', r.global + ' %', 'Réussite globale') + kpi('folder', S.projects.length, 'Projets') + kpi('clock', S.projects.filter(p => p.status === 'active').length, 'Projets en cours') + kpi('check', S.projects.filter(p => p.status === 'done').length, 'Projets terminés') + kpi('check', r.td, 'Tâches terminées') + kpi('wallet', ar(money().d), 'Dépenses totales') + kpi('wallet', ar(sum(S.projects, p => p.budget) - money().d), 'Budget restant') + kpi('target', r.od, 'Objectifs réalisés') + kpi('target', r.o - r.od, 'Objectifs non réalisés'));
    const rate = p => { const a = [...S.objectives, ...S.tasks].filter(x => x.projectId === p.id && x.status !== 'cancelled'); return [a.filter(x => x.status === 'done').length, a.length]; };
    put($('#b'), S.projects.map(p => { const [d, n] = rate(p); return `<div class="item"><div class="sp"><b>${e(p.name)}</b><div class="bar"><i style="width:${pct(d, n)}%"></i></div></div><b>${n ? pct(d, n) + ' %' : '—'}</b></div>`; }).join('') || '<p class="muted">Aucun projet.</p>');
    const names = P.map(p => p.name.slice(0, 18));
@@ -655,18 +677,18 @@ const PAGES = {
    chart('c7', 'bar', ml, [{label:'Activités (dernières chargées)', data:mk.map(k => S.activities.filter(a => ymd(toDate(a.createdAt) || new Date()).startsWith(k)).length)}]);
  }},
 
- messages: { title:'Messages', shell: () => `<div class="chat-wrap ${F.showList ? 'list' : ''}" id="cw"><div class="card conv-list">${search('mq', 'Rechercher…')}<div style="margin:10px 0">${btn('newConv', icon('plus') + 'Conversation', '', 'sm wide')}</div><div id="cl"></div></div>
-   <div class="card chat"><div class="chat-h">${ibtn('convList', 'back', '', 'Conversations', 'style="flex:none"')}<b class="sp" id="ct"></b></div><div id="msgs"></div><form class="composer" id="send"><textarea class="in" id="mtext" maxlength="4000" placeholder="Votre message…" aria-label="Message"></textarea><button class="btn" aria-label="Envoyer">${icon('send')}</button></form></div></div>`,
+ messages: { title:'Messages', shell: () => `<div class="tools">${search('mq', 'Rechercher dans les messages…')}</div>
+   <div class="chat-wrap one"><div class="card chat"><div class="chat-h"><b class="sp" id="ct"></b></div><div id="msgs"></div><form class="composer" id="send"><textarea class="in" id="mtext" maxlength="4000" placeholder="Votre message…" aria-label="Message"></textarea><button class="btn" aria-label="Envoyer">${icon('send')}</button></form></div></div>`,
   init() {
    $('#send').onsubmit = ev => { ev.preventDefault(); sendMessage(); };
    $('#mtext').onkeydown = ev => { if (ev.key === 'Enter' && !ev.shiftKey && matchMedia('(pointer:fine)').matches) { ev.preventDefault(); sendMessage(); } };
-   openConv(F.conv || 'general');
+   openConv('general');
   },
   update() {
-   const q = norm(val('mq')), list = [...S.conversations].sort((a, b) => toDate(b.lastAt) - toDate(a.lastAt));
-   put($('#cl'), list.filter(c => !q || norm(c.title + c.lastText).includes(q) || (c.id === msgConv && S.messages.some(m => norm(m.text).includes(q)))).map(c => `<button type="button" class="item conv ${c.id === msgConv ? 'on' : ''}" data-act="openConv" data-id="${c.id}"><span class="sp"><b>${e(c.title)}</b><br><span class="muted">${e((c.lastText || 'Aucun message').slice(0, 40))}</span></span>${c.unread?.[uid()] ? `<span class="badge">${c.unread[uid()]}</span>` : ''}</button>`).join('') || '<p class="muted">Aucun résultat.</p>');
+   const q = norm(val('mq'));
    const c = S.conversations.find(x => x.id === msgConv);
-   $('#ct').textContent = c ? c.title + (partner() ? ' · ' + nameOf(partner()) : '') : '';
+   $('#ct').textContent = 'Styveen & Love' + (partner() ? '' : ' · votre partenaire ne s’est pas encore connecté(e)');
+   if (q && S.messages.length >= msgLimit && msgLimit < 5000) { msgLimit = 5000; openConv(msgConv); return; }
    const box = $('#msgs'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80 || !box.dataset.seen;
    const seenAt = toDate(c?.lastRead?.[partner()]);
    const shown = S.messages.filter(m => !q || norm(m.text).includes(q));
@@ -695,16 +717,16 @@ const PAGES = {
    put($('#b'), `<p class="sec">Listes partagées</p><div class="grid">${S.lists.filter(ok).map(list).join('') || empty('check', 'Aucune liste.')}</div><p class="sec">Notes communes</p><div class="grid">${S.notes.filter(ok).map(n => card(n)).join('') || empty('note', 'Aucune note commune.')}</div><p class="sec">Mes notes personnelles (visibles par vous seul)</p><div class="grid">${S.myNotes.filter(ok).map(n => card(n, true)).join('') || empty('note', 'Aucune note personnelle.')}</div>`);
  }},
 
- historique: { title:'Historique', shell: () => `<div class="tools">${search('hq', 'Rechercher…')}${sel('hu', {'':'Tous les membres', ...memberOpts()})}${sel('ht', {'':'Toutes les actions', project:'Projets', objective:'Objectifs', task:'Tâches', finance:'Finances', note:'Notes et listes', event:'Événements', delete:'Suppressions', user:'Compte'})}${sel('hp', projOpts('Tous les projets'))}<input type="date" class="in" id="hd" aria-label="Date"></div><div class="card" id="b"></div>`, update() {
+ historique: { title:'Historique', shell: () => `<div class="tools">${search('hq', 'Rechercher…')}${sel('hu', {'':'Tous les membres', ...memberOpts()})}${sel('ht', {'':'Toutes les actions', project:'Projets', objective:'Objectifs', task:'Tâches', finance:'Finances', note:'Notes et listes', event:'Événements', message:'Messages', delete:'Suppressions', user:'Compte'})}${sel('hp', projOpts('Tous les projets'))}<input type="date" class="in" id="hd" aria-label="Date"></div><div class="card" id="b"></div>`, update() {
    refill('hp', projOpts('Tous les projets')); refill('hu', {'':'Tous les membres', ...memberOpts()});
    const list = S.activities.filter(a => norm(a.text).includes(norm(val('hq'))) && (!val('hu') || a.userId === val('hu')) && (!val('ht') || a.type === val('ht')) && (!val('hp') || a.projectId === val('hp')) && (!val('hd') || ymd(toDate(a.createdAt)) === val('hd')));
    put($('#b'), (list.map(actRow).join('') || empty('clock', 'Aucune activité.')) + (S.activities.length >= actLimit ? btn('moreAct', 'Charger plus', '', 'ghost wide') : ''));
  }},
 
  profil: { title:'Mon profil', shell: () => `<div class="grid two" id="b"></div>`, update() {
-   const me = S.members[uid()] || {}, owner = S.ws?.memberIds[0] === uid(), other = partner();
-   put($('#b'), `<div class="card"><div class="row">${avatar(uid())}<div><h3 style="margin:0">${e(me.name)}</h3><span class="muted">${e(S.user.email)}</span></div></div><p class="muted" style="margin:12px 0">${e(me.phone || '')}<br><span class="txt">${e(me.bio || '')}</span></p><div class="row">${btn('editProfile', icon('edit') + 'Modifier')}${btn('password', 'Mot de passe', '', 'ghost')}</div></div>
-   <div class="card"><h3>Espace privé (2 personnes)</h3>${other ? `<div class="item">${avatar(other)}<div><b>${e(nameOf(other))}</b><div class="muted">${e(S.members[other]?.email)} · ${e(S.members[other]?.phone || '')}</div></div></div><p class="muted">L’espace est complet : aucun autre compte ne peut le rejoindre.</p>` : owner ? `<p class="muted">Indiquez l’email de votre partenaire. Seul ce compte, avec email vérifié, pourra rejoindre.</p>${S.ws?.inviteEmail ? `<p class="note-box">Invitation en attente : <b>${e(S.ws.inviteEmail)}</b></p>` : ''}<div class="row">${btn('invite', 'Inviter')}${S.ws?.inviteEmail ? btn('share', 'Copier le lien', '', 'ghost') : ''}</div>` : '<p class="muted">En attente.</p>'}</div>
+   const me = S.members[uid()] || {}, other = partner();
+   put($('#b'), `<div class="card"><div class="row">${avatar(uid())}<div><h3 style="margin:0">${e(me.name)}</h3><span class="muted">${e(S.user.email)}</span></div></div><p class="muted" style="margin:12px 0">${e(me.phone || '')}<br><span class="txt">${e(me.bio || '')}</span></p><div class="row">${btn('editProfile', icon('edit') + 'Modifier')}</div></div>
+   <div class="card"><h3>Votre partenaire</h3>${other ? `<div class="item">${avatar(other)}<div><b>${e(nameOf(other))}</b><div class="muted">${e(S.members[other]?.email)} ${e(S.members[other]?.phone || '')}</div><div class="muted txt">${e(S.members[other]?.bio || '')}</div></div></div>` : `<div class="item"><span class="avatar u1">${me.name === 'Love' ? 'S' : 'L'}</span><div><b>${me.name === 'Love' ? 'Styveen' : 'Love'}</b><div class="muted">Pas encore connecté(e)</div></div></div><div class="row">${btn('share', 'Copier le lien du site', '', 'ghost')}</div>`}<p class="muted">Espace réservé à deux personnes, avec les mêmes droits.</p></div>
    <div class="card"><h3>Préférences</h3><div class="row">${btn('theme', 'Thème clair / sombre', '', 'ghost')}${window.Notification ? btn('allowNotif', 'Activer les notifications', '', 'ghost') : ''}${btn('logout', icon('out') + 'Se déconnecter', '', 'danger')}</div></div>`);
  }}
 };
@@ -744,7 +766,7 @@ function go() {
 
 /* ---------- Messagerie ---------- */
 function openConv(id) {
-  msgUnsub?.(); msgConv = id; F.conv = id; S.messages = []; delete $('#msgs')?.dataset.seen;
+  msgUnsub?.(); msgConv = id; S.messages = []; delete $('#msgs')?.dataset.seen;
   msgUnsub = onSnapshot(query(col('conversations', id, 'messages'), orderBy('createdAt', 'desc'), limit(msgLimit)), {includeMetadataChanges:true}, s => {
     S.messages = s.docs.map(d => ({id:d.id, pending:d.metadata.hasPendingWrites, ...d.data({serverTimestamps:'estimate'})})).reverse(); schedule();
   }, fail);
@@ -752,7 +774,6 @@ function openConv(id) {
 function markRead() {
   const c = S.conversations.find(x => x.id === msgConv);
   if (!c || document.hidden || !navigator.onLine) return;
-  if (F.showList && innerWidth <= 860) return;
   const last = [...S.messages].reverse().find(m => m.senderId !== uid()), mine = toDate(c.lastRead?.[uid()]);
   if (!c.unread?.[uid()] && (!last || (mine && mine >= toDate(last.createdAt)))) return;
   if (S.marking) return;
@@ -766,6 +787,7 @@ function sendMessage() {
     const b = writeBatch(db);
     b.set(doc(col('conversations', conv, 'messages')), {senderId:uid(), text, createdAt:serverTimestamp()});
     b.update(ref('conversations', conv), {lastText:text.slice(0, 80), lastAt:serverTimestamp(), lastSender:uid(), ...(partner() ? {[`unread.${partner()}`]:increment(1)} : {})});
+    logInto(b, 'message', 'Message envoyé');
     input.value = ''; input.focus();
     try { await b.commit(); } catch (x) { input.value = text; throw x; }
   });
@@ -838,6 +860,7 @@ async function editList(id, change) {
     const r = ref('shared_lists', id), s = await tr.get(r);
     if (!s.exists()) throw new Error('Liste supprimée.');
     tr.update(r, {items:change(s.data().items || []), editedBy:uid(), updatedAt:serverTimestamp()});
+    logInto(tr, 'note', `Liste modifiée : ${s.data().title}`);
   });
 }
 function addItem(id, button) {
@@ -855,9 +878,7 @@ let savedTheme; try { savedTheme = localStorage.getItem('sty-theme'); } catch {}
 setTheme(savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 
 const ACT = {
- tab: id => { authTab = id; authView(); },
- verified: (id, el) => busy(el, async () => { await S.user.reload(); if (!auth.currentUser.emailVerified) throw new Error('Email pas encore vérifié.'); await auth.currentUser.getIdToken(true); S.user = auth.currentUser; await enter(); }),
- resend: (id, el) => busy(el, async () => { await sendEmailVerification(S.user); toast('Lien renvoyé', 'ok'); }),
+ back: () => { authError = ''; authView(); },
  retry: () => enter(),
  logout: async () => { if (await confirmBox('Se déconnecter ?', 'Déconnexion')) { stop(); await signOut(auth).catch(fail); } },
  theme: () => { setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); schedule(); },
@@ -897,28 +918,11 @@ const ACT = {
  delList: id => remove('shared_lists', by('lists', id), by('lists', id).title),
  addItem: (id, el) => addItem(id, el),
  delItem: (id, el) => busy(el, () => editList(id, a => a.filter(i => i.id !== el.dataset.item))),
- openConv: id => { F.showList = false; $('#cw').classList.remove('list'); openConv(id); schedule(); },
- convList: () => { F.showList = !F.showList; $('#cw').classList.toggle('list', F.showList); schedule(); },
  older: () => { msgLimit += 100; openConv(msgConv); },
- newConv: () => formModal('Nouvelle conversation', [['title','Sujet','text',{req:1,max:80}]], {}, async d => {
-   const r = doc(col('conversations'));
-   await setDoc(r, {title:d.title, createdBy:uid(), createdAt:serverTimestamp(), lastText:'', lastAt:serverTimestamp(), lastSender:'', unread:{}, lastRead:{}});
-   ACT.openConv(r.id);
- }),
  moreAct: () => { actLimit += 300; watchActivities(); },
- editProfile: () => { const me = S.members[uid()]; formModal('Mon profil', [['name','Nom','text',{req:1,max:60}], ['phone','Téléphone','tel',{max:30}], ['bio','À propos','textarea',{max:300}]], me, async d => {
-   await updateProfile(S.user, {displayName:d.name});
-   const b = writeBatch(db); b.update(ref('members', uid()), d); b.set(doc(db, 'users', uid()), {name:d.name, updatedAt:serverTimestamp()}, {merge:true}); logInto(b, 'user', `${d.name} a mis à jour son profil`); await b.commit(); toast('Profil mis à jour', 'ok');
+ editProfile: () => { const me = S.members[uid()]; formModal('Mon profil', [['phone','Téléphone','tel',{max:30}], ['bio','À propos','textarea',{max:300}]], me, async d => {
+   const b = writeBatch(db); b.update(ref('members', uid()), d); logInto(b, 'user', `${me.name} a mis à jour son profil`); await b.commit(); toast('Profil mis à jour', 'ok');
  }); },
- password: () => formModal('Changer le mot de passe', [['old','Mot de passe actuel','password',{req:1}], ['next','Nouveau mot de passe (8 caractères min.)','password',{req:1}]], {}, async d => {
-   if (d.next.length < 8) throw new Error('8 caractères minimum.');
-   await reauthenticateWithCredential(S.user, EmailAuthProvider.credential(S.user.email, d.old)); await updatePassword(S.user, d.next); toast('Mot de passe modifié', 'ok');
- }),
- invite: () => formModal('Inviter mon partenaire', [['email','Son adresse email','email',{req:1}]], {}, async d => {
-   const email = d.email.toLowerCase();
-   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email === S.user.email.toLowerCase()) throw new Error('Entrez l’email d’une autre personne.');
-   await updateDoc(doc(db, 'workspaces', WS), {inviteEmail:email}); toast('Invitation enregistrée. Envoyez-lui le lien du site.', 'ok');
- }),
  share: () => navigator.clipboard.writeText(location.origin + location.pathname).then(() => toast('Lien copié', 'ok'), fail),
  allowNotif: async () => toast(await Notification.requestPermission() === 'granted' ? 'Notifications autorisées' : 'Notifications refusées')
 };
@@ -936,7 +940,7 @@ document.addEventListener('pointerdown', ev => {
   Object.assign(s.style, {width:d + 'px', height:d + 'px', left:ev.clientX - r.left - d / 2 + 'px', top:ev.clientY - r.top - d / 2 + 'px'});
   b.append(s); setTimeout(() => s.remove(), 600);
 });
-document.addEventListener('input', ev => { const t = ev.target; if (t.closest('.tools,.conv-list') && t.id) { F[t.id] = t.value; schedule(); } });
+document.addEventListener('input', ev => { const t = ev.target; if (t.closest('.tools') && t.id) { F[t.id] = t.value; schedule(); } });
 document.addEventListener('change', ev => {
   const t = ev.target, k = t.dataset.change;
   if (k === 'taskStatus') { const x = by('tasks', t.dataset.id); busy(t, () => save('tasks', x.id, {status:t.value, doneAt:t.value === 'done' ? today() : ''}, ['task', t.value === 'done' ? `Tâche terminée : ${x.title}` : `Statut de « ${x.title} » : ${TSTAT[t.value]}`, x.projectId])); }
@@ -967,11 +971,16 @@ setInterval(() => {
 }, 30000);
 
 /* ---------- Démarrage ---------- */
-if (!configured) authView();
+if (!configured) $('#authBody').innerHTML = '<p class="note-box">Configuration Firebase manquante.</p>';
+else if (!webPage) authView();
 else onAuthStateChanged(auth, user => {
   S.user = user;
-  if (!user) { stop(); S.ws = null; S.members = {}; $('#modals').innerHTML = ''; $('#app').hidden = true; $('#auth').hidden = false; authView(); return; }
-  if (!user.emailVerified) return verifyView();
+  if (!user) {
+    stop(); S.ws = null; S.members = {}; $('#modals').innerHTML = ''; $('#app').hidden = true; $('#auth').hidden = false; authView();
+    if (pendingLink && stored()) finishLink(stored(), pendingLink).catch(x => { authError = errText(x); authView(); });
+    return;
+  }
+  if (!user.emailVerified) return signOut(auth);
   enter();
 });
 </script>
